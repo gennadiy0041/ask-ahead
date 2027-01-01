@@ -36,16 +36,16 @@ waffle($('flags'), [
   { k: 'calm', n: t.unneeded, text: 'nothing. The question was not needed' },
 ]);
 
-const cell = (x) => h('td', {}, num(x.sessions), h('small', {}, `${x.cityDays} ${x.cityDays === 1 ? 'day' : 'days'}`));
+const cell = (x, label) => h('td', { 'data-label': label }, num(x.sessions), h('small', {}, `${x.cityDays} ${x.cityDays === 1 ? 'day' : 'days'}`));
 const head = (words) => h('thead', {}, h('tr', {}, words.map((w) => h('th', { scope: 'col' }, w))));
-$('cities').append(head(['City', 'Trips in a warning', 'Known at 4 pm the clinic day before', 'Missed', 'Asked for nothing']),
-  h('tbody', {}, [...r.cities, { ...t, name: 'All four' }].map((c) => h('tr', {}, h('th', { scope: 'row' }, c.name), cell(c.inWarning), cell(c.caughtAtDeskCheck), cell(c.missed), cell(c.unneeded)))));
+$('cities').append(head(['City', 'Trips in a warning', 'Known at 4 pm the clinic day before', 'Missed', 'Not needed']),
+  h('tbody', {}, [...r.cities, { ...t, name: 'All four' }].map((c) => h('tr', {}, h('th', { scope: 'row' }, c.name), cell(c.inWarning, 'Trips in a warning'), cell(c.caughtAtDeskCheck, 'Known in time'), cell(c.missed, 'Missed'), cell(c.unneeded, 'Not needed')))));
 
 const city = Object.fromEntries(r.cities.map((c) => [c.id, c.name]));
 const date = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 $('missed').append(head(['Day', 'City', 'Sessions missed', 'What was out at 4 pm']),
   h('tbody', {}, r.missedDays.map((d) => h('tr', {}, h('th', { scope: 'row' }, date(d.date)), h('td', {}, city[d.city]), h('td', {}, d.sessions.map((s) => sayTime(s.at)).join(', ')),
-    h('td', {}, [...new Set(d.sessions.map((s) => s.outAtDeskCheck))].map((x) => (x === 'none' ? 'nothing' : 'only an advisory')).join(', '))))));
+    h('td', {}, [...new Set(d.sessions.map((s) => s.outAtDeskCheck))].map((x) => (x === 'none' ? 'nothing was out' : 'only an advisory')).join(', '))))));
 
 // The two clocks: left to right is the storm, top to bottom is what people were told.
 {

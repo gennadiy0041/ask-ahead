@@ -24,3 +24,12 @@ td small { display: block; }
 .clock-row .dayname { position: absolute; transform: translateX(-50%); color: var(--soft); white-space: nowrap; }
 .clock-row .track + .hide { position: absolute; }
 @media (max-width: 480px) { .clock-row { grid-template-columns: 6.6rem minmax(0, 1fr); font-size: .9rem; } .groups li { grid-template-columns: 24px 2.6rem 1fr; } }
+
+/* On a phone every table row is a small card, so nothing is cut off. */
+@media (max-width: 560px) {
+  table, tbody, tr, th, td { display: block; }
+  thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  tr { border-bottom: 1px solid var(--line); padding: 12px 0; } th, td { border: 0; padding: 0; }
+  #cities tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; } #cities th { grid-column: 1 / -1; font-size: 1.2rem; }
+  #cities td { font-weight: 700; } #cities td small { display: inline; font-weight: 400; margin-left: .5em; } #cities td::before { content: attr(data-label); display: block; font-weight: 400; font-size: 1.05rem; color: var(--soft); }
+}
