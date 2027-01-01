@@ -4,7 +4,7 @@ import { h, icon } from './dom.js';
 import { makeStrip, stripLegend, stripModel } from './strip.js';
 import { setupScreen } from './setup.js';
 import { toMs, wallClock, zonedToMs, addDays, dayKey, dayName, sayTime, MINUTE } from './core/time.js';
-import { decide, recordAnswer, SETTINGS } from './core/rules.js';
+import { decide, recordAnswer, keepAfterEdit, SETTINGS } from './core/rules.js';
 import { answerText, buildScript, buildReminder, driverMessage, FOOTER } from './core/script.js';
 import { checkPoints, replayDataState, FALLBACK_PAGE } from './core/live.js';
 import { buildLedger, known } from './core/vtec.js';
@@ -55,6 +55,7 @@ async function startReplay(id, stop) {
 
 let failed = null; // why the last live check failed
 let busy = false;
+let run = 0; // number of the live check that counts
 let notice = ''; // one line about what the last change did
 
 function situation() {
@@ -73,8 +74,10 @@ function situation() {
 
 async function check() {
   if (replay || !saved.plan || busy) return;
+  const mine = ++run;
   busy = true; render();
   const { events, dataState } = await checkPoints({ home: saved.plan.home, clinic: saved.plan.clinic, fetchFn: (...a) => fetch(...a) });
+  if (mine !== run) return; // the plan changed while waiting: this result is for the old place
   failed = dataState.status === 'OK' ? null : dataState.reason;
   if (!failed) { saved.events = events; saved.fetchedAt = dataState.fetchedAt; save(); }
   busy = false; render();
@@ -84,7 +87,7 @@ function keepAnswers(list) {
   const store = replay ?? saved;
   // "No answer yet" never removes what the clinic said before.
   const replaced = (old) => list.some((a) => a.date === old.date && (a.type !== 'NO_ANSWER' || old.type === 'NO_ANSWER'));
-  store.answers = [...store.answers.filter((a) => !replaced(a)), ...list];
+  store.answers = [...store.answers.filter((a) => !replaced(a)), ...list.filter((a) => a.type !== 'REMOVE')];
   if (!replay) save();
 }
 
@@ -198,7 +201,7 @@ function answer(s, moved) {
     const levels = ['warning', 'watch', 'advisory'].filter((l) => m.days.some((x) => x.spans.some((p) => p.level === l)));
     screen.legend.replaceChildren(stripLegend(levels));
   }
-  screen.rest.replaceChildren(...[notice ? h('p', { class: 'card small', role: 'status' }, notice) : null, first ? null : keptPlan(d), first ? null : lastKnown(s), quote(d.quote), others(d), reminder(s)].filter(Boolean));
+  screen.rest.replaceChildren(...[notice ? h('p', { class: 'card small', role: 'status' }, notice) : null, keptPlan(d), lastKnown(s), quote(d.quote), others(d), reminder(s)].filter(Boolean));
 }
 
 const saidList = (d) => h('ul', { class: 'said' }, [...d.clinicAnswers].sort((a, b) => (a.sessionDate < b.sessionDate ? -1 : 1)).map((t) => saidLine(t)));
@@ -314,12 +317,16 @@ function callButton(phone, label, first) {
   return [h('button', { class: cls, type: 'button', onclick: () => { note.textContent = 'This is a made-up number in a replay. With your own plan, this button calls your clinic.'; } }, `${label} ${phone}`), h('p', { class: 'small' }, note)];
 }
 
-const CHOICES = [['KEEP', 'Keep my time'], ['MOVED', 'New time'], ['OFF', 'No session'], ['NO_ANSWER', 'No answer yet']];
+/** Once there is an answer, it can be taken back. While an alert asks again, nobody may have picked up. */
+function choices(t, moved) {
+  const last = t.answer && !t.changedSinceAnswer ? ['REMOVE', 'Remove this answer'] : ['NO_ANSWER', 'No answer yet'];
+  return [['KEEP', moved ? nice(`Keep ${sayTime(t.appointment)}`) : 'Keep my time'], ['MOVED', 'New time'], ['OFF', 'No session'], last];
+}
 
 function answerForm(s, sessions) {
-  const must = new Set(s.decision.trips.map((t) => t.sessionDate));
   const rows = sessions.map((t) => { const was = savedChoice(s, t); return { t, was, ...was }; });
-  const changed = (r) => must.has(r.t.sessionDate) || ['type', 'time', 'date'].some((k) => r[k] !== r.was[k]);
+  // Only what was chosen or changed now is saved: a day left alone is not confirmed again.
+  const changed = (r) => ['type', 'time', 'date'].some((k) => r[k] !== r.was[k]);
   const button = h('button', { class: 'button main', type: 'submit' }, 'Save what they said');
   const problem = h('p', { class: 'problem', role: 'alert' });
   const form = h('form', { class: 'answers', novalidate: true },
@@ -333,9 +340,9 @@ function answerForm(s, sessions) {
     problem.textContent = bad ? `Enter the new time for ${dayName(bad.t.sessionDate)}.` : chosen.length ? '' : 'Choose an answer for at least one day.';
     if (problem.textContent) return;
     notice = '';
-    keepAnswers(chosen.filter(changed).map((r) => recordAnswer({
+    keepAnswers(chosen.filter(changed).map((r) => (r.type === 'REMOVE' ? { type: 'REMOVE', date: r.t.sessionDate } : recordAnswer({
       date: r.t.sessionDate, type: r.type, trip: r.type === 'MOVED' ? movedTrip(s, r) : null, plan: s.plan, events: s.events, now: s.now, timeZone: s.timeZone, answers: s.answers,
-    })));
+    }))));
     go('#/');
   });
   return form;
@@ -344,7 +351,7 @@ function answerForm(s, sessions) {
 function savedChoice(s, t) {
   const a = t.answer;
   if (!a) return { type: null, time: '', date: t.date };
-  return { type: a.type === 'CALLED' ? 'KEEP' : a.type, time: a.trip?.appointment ?? '', date: a.trip?.date ?? t.date };
+  return { type: t.changedSinceAnswer ? null : a.type === 'CALLED' ? 'KEEP' : a.type, time: a.trip?.appointment ?? '', date: a.trip?.date ?? t.date };
 }
 
 const minutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
@@ -380,8 +387,11 @@ function dayChoice(row, i, s) {
   drawMore();
   const date = t.sessionDate;
   const name = date === wallClock(s.now, s.timeZone).date ? 'Today' : dayName(date);
-  return h('fieldset', {}, h('legend', {}, `${name}, ${sayTime(s.plan.trips[dayKey(date)].appointment)}`),
-    h('div', { class: 'choices' }, CHOICES.map(([type, label]) => h('label', { class: 'choice' },
+  const usual = s.plan.trips[dayKey(date)].appointment;
+  const moved = !t.off && (t.date !== date || t.appointment !== usual);
+  const to = moved ? `, moved to ${t.date === date ? '' : `${dayName(t.date)}, `}${sayTime(t.appointment)}` : '';
+  return h('fieldset', {}, h('legend', {}, nice(`${name}, ${sayTime(usual)}${to}`)),
+    h('div', { class: 'choices' }, choices(t, moved).map(([type, label]) => h('label', { class: 'choice' },
       h('input', { type: 'radio', name: `day-${i}`, value: type, checked: row.type === type, onchange: () => { row.type = type; drawMore(); } }), h('span', {}, label)))), more);
 }
 
@@ -393,11 +403,11 @@ function planScreen() {
     onSave: ({ plan, timeZone }) => {
       const moved = JSON.stringify([saved.plan?.home, saved.plan?.clinic]) !== JSON.stringify([plan.home, plan.clinic]);
       if (moved) { saved.events = []; saved.fetchedAt = null; failed = null; }
-      // What the clinic said stays, except for days whose usual times have changed.
-      const same = (a) => JSON.stringify(saved.plan?.trips[dayKey(a.date)]) === JSON.stringify(plan.trips[dayKey(a.date)]) && !plan.closedDays.includes(a.date);
-      const gone = saved.answers.filter((a) => !same(a) && a.date >= wallClock(Date.now(), timeZone).date).map((a) => dayName(a.date));
-      notice = gone.length ? `The times of your plan have changed, so what the clinic said about ${[...new Set(gone)].join(' and ')} was removed.` : '';
-      saved.answers = saved.answers.filter(same); saved.plan = plan; saved.timeZone = timeZone; save();
+      const { kept, gone } = keepAfterEdit({ answers: saved.answers, before: saved.plan, after: plan, today: wallClock(Date.now(), timeZone).date });
+      const days = [...new Set(gone.map((a) => dayName(a.date)))];
+      notice = days.length ? `Your plan has changed, so what the clinic said about ${days.length > 1 ? `${days.slice(0, -1).join(', ')} and ${days.at(-1)}` : days[0]} was removed.` : '';
+      saved.answers = kept; saved.plan = plan; saved.timeZone = timeZone; save();
+      run++; busy = false; // a check that is still under way is for the old plan
       go('#/'); check();
     },
     onErase: () => { localStorage.removeItem(KEY); location.href = location.pathname; },

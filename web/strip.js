@@ -17,6 +17,13 @@ export function stripModel({ decision, events, now, timeZone, rows = 5 }) {
   const list = [...dates].sort().slice(0, rows);
   let from = 6 * HOUR; let to = 21 * HOUR;
   for (const t of trips) if (t.leave) { from = Math.min(from, minutesOf(t.leave) - 30); to = Math.max(to, minutesOf(t.home) + 30); }
+  // An alert that lies only in the night would not be seen: then the whole day is drawn.
+  for (const date of list) for (const e of events) {
+    if (!LEVELS.includes(e.level)) continue;
+    const zero = zonedToMs(date, '00:00', timeZone);
+    const a = Math.max(0, (toMs(e.start) - zero) / MINUTE); const b = e.end === null ? 24 * HOUR : Math.min(24 * HOUR, (toMs(e.end) - zero) / MINUTE);
+    if (b > a && (b <= from || a >= to)) { from = 0; to = 24 * HOUR; }
+  }
   from = Math.max(0, Math.floor(from / HOUR) * HOUR); to = Math.min(24 * HOUR, Math.ceil(to / HOUR) * HOUR);
   const days = list.map((date) => {
     const zero = zonedToMs(date, '00:00', timeZone);

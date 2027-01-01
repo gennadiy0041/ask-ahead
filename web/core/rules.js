@@ -255,6 +255,18 @@ export function recordAnswer({ date, type, trip = null, plan, events, now, timeZ
   return { ...answer, seen: summary(exposure(t, events)) };
 }
 
+/**
+ * After a change of the plan: which answers still hold, and which coming ones are gone.
+ * A new time or "no session" holds by itself. "Keep my time" holds only while that time is the same.
+ * Another clinic has said nothing yet.
+ */
+export function keepAfterEdit({ answers, before, after, today }) {
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  const holds = (a) => same(before?.clinic, after.clinic) && after.treatmentDays.includes(dayKey(a.date))
+    && (a.type === 'OFF' || !!a.trip || (same(before.trips[dayKey(a.date)], after.trips[dayKey(a.date)]) && !(after.closedDays ?? []).includes(a.date)));
+  return { kept: answers.filter(holds), gone: answers.filter((a) => !holds(a) && a.type !== 'NO_ANSWER' && (a.trip?.date ?? a.date) >= today) };
+}
+
 const summary = (x) => ({
   level: x.level, minutes: x.minutes, names: [...new Set(x.events.map((e) => e.name))], spans: x.spans.map((s) => s.map(toIso)),
 });
@@ -333,9 +345,10 @@ export function decide({ now, timeZone, plan, events: given, dataState, answers 
   const main = asking ? shown.find((t) => t.level === (state === 'ASK_TODAY' ? 'watch' : 'warning'))
     : allTrips.reduce((m, t) => (RANK[t.level] > RANK[m?.level ?? 'none'] ? t : m), null);
   // A warning or watch that is out but misses every trip is named, so that "no alert" is never said beside one.
-  const nearby = asking || RANK[main?.level ?? 'none'] >= RANK.watch ? null
-    : events.filter((e) => RANK[e.level] >= RANK.watch && (e.end === null || toMs(e.end) > ms))
-      .sort((a, b) => RANK[b.level] - RANK[a.level] || toMs(a.start) - toMs(b.start))[0] ?? null;
+  // It is named only when it is more serious than everything that meets a trip.
+  const nearby = events.filter((e) => RANK[e.level] >= RANK.watch && RANK[e.level] > RANK[main?.level ?? 'none']
+      && (e.end === null || toMs(e.end) > ms) && !allTrips.some((t) => overlaps(e, toMs(t.leaveAt), toMs(t.homeAt))))
+    .sort((a, b) => RANK[b.level] - RANK[a.level] || toMs(a.start) - toMs(b.start))[0] ?? null;
   const limited = shown.find((t) => t.limit);
   // The first trip starts, or ends if it is under way, before anybody is at the desk.
   const opensAfterLeaving = asking && !desk.open && !!desk.opensNext
@@ -354,7 +367,7 @@ export function decide({ now, timeZone, plan, events: given, dataState, answers 
     limit: asking && limited ? { date: limited.date, day: limited.day, ...limited.limit } : null,
     desk: { ...desk, opensAfterLeaving },
     nextCheck: nextCheck(plan, allTrips, ms, timeZone),
-    quote: hitOf(main) ? quoteOf(hitOf(main), timeZone) : nearby ? quoteOf(nearby, timeZone) : null,
+    quote: nearby && !asking ? quoteOf(nearby, timeZone) : hitOf(main) ? quoteOf(hitOf(main), timeZone) : null,
     clinicAnswers,
     tried: shown.find((t) => t.tried)?.tried ?? null,
     allTrips: allTrips.map(view),
@@ -364,8 +377,10 @@ export function decide({ now, timeZone, plan, events: given, dataState, answers 
   if (data.ok) return result;
 
   // Rule 10: nothing calm from old data. An old call to ask is kept, marked as old.
+  // Everything the clinic said is kept too, also where the last alert had become worse since then.
+  const said = [...allTrips.filter((t) => t.answer !== null).map(view), ...clinicAnswers.filter((t) => t.off)].sort((a, b) => (a.date < b.date ? -1 : 1));
   return {
-    ...base, reason: data.reason, desk: result.desk, clinicAnswers,
+    ...base, reason: data.reason, desk: result.desk, clinicAnswers: said,
     lastKnown: asking ? { state, trips: result.trips, request: result.request, limit: result.limit, quote: result.quote, checkedAt: data.checkedAt } : null,
   };
 }

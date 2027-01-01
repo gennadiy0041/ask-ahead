@@ -45,7 +45,8 @@ export function limitSentence(limit) {
 
 /** 'It runs from Tuesday at 6 pm until Thursday at 6 pm.' */
 function nearbyTimes(d) {
-  const at = (iso) => { const w = wallClock(toMs(iso), d.timeZone); return `${dayWord(w.date, todayOf(d))} at ${sayTime(w.time)}`; };
+  // Midnight belongs to the evening before: 'Monday at midnight' is the end of Monday.
+  const at = (iso) => { const w = wallClock(toMs(iso), d.timeZone); return `${dayWord(w.time === '00:00' ? addDays(w.date, -1) : w.date, todayOf(d))} at ${sayTime(w.time)}`; };
   const { start, end } = d.nearby;
   const until = end ? ` until ${at(end)}` : '';
   return toMs(start) > toMs(d.asOf) ? `It starts ${at(start)}${end ? ` and runs${until}` : ''}.` : end ? `It runs${until}.` : 'It has no end time yet.';
@@ -93,8 +94,8 @@ export function answerText(d) {
     const lines = d.clinicAnswers.map((t) => `${t.off ? `no session ${dayWord(t.date, today)}` : `${dayWord(t.date, today)} at ${sayTime(t.appointment)}`}`);
     // The same trip as in d.quote: the first one with the most serious alert.
     const t = ['warning', 'watch', 'advisory'].map((l) => d.allTrips.find((x) => x.level === l)).find(Boolean);
-    const alert = t ? `${upper(an(t.alert))} covers ${tripWords(t, today)}. ` : alsoNearby(d);
-    return { headline: `Your clinic's plan: ${list(lines)}.`, detail: `${alert}Follow what your clinic told you. ${checkAgain(d.nextCheck)}`, button: 'SHOW_PLAN' };
+    const alert = t ? `${upper(an(t.alert))} covers ${tripWords(t, today)}. ` : '';
+    return { headline: `Your clinic's plan: ${list(lines)}.`, detail: `${alert}${alsoNearby(d)}Follow what your clinic told you. ${checkAgain(d.nextCheck)}`, button: 'SHOW_PLAN' };
   }
   const t = mainTrip(d);
   const trip = tripWords(t, today);
@@ -103,7 +104,7 @@ export function answerText(d) {
     : d.tried ? 'No answer yet: try again, leave a message, or use the patient portal. ' : '';
   if (d.state === 'MORNING') return { headline: `Call before you decide to leave. ${upper(an(t.alert))} covers ${trip}.`, detail: again + deskSentence(d, 'Ask now.') + more, button: 'ASK' };
   if (d.state === 'ASK_NOW') return { headline: `${upper(an(t.alert))} covers ${trip}.`, detail: again + deskSentence(d, 'Ask now.') + more, button: 'ASK' };
-  return { headline: `A storm is possible during ${trip}.`, detail: again + deskSentence(d, 'Ask today.') + more, button: 'ASK' };
+  return { headline: `A storm is possible during ${trip}.`, detail: `${again}${deskSentence(d, 'Ask today.')}${more} ${alsoNearby(d)}`.trim(), button: 'ASK' };
 }
 
 /**
@@ -163,7 +164,9 @@ export function buildScript(d) {
   if (warnings.length) {
     lines.push(`${warnings.every((t) => t.alert === first.alert) ? 'The warning' : 'A storm warning'} also covers ${days(warnings)}.`);
     for (const t of warnings.filter((x) => x.limit)) lines.push(`${upper(onDay(t.date, today))}, ${limitSentence(t.limit)}`);
-    lines.push(`What is your plan for ${warnings.length > 1 || together ? 'those days' : 'that day'}?`);
+    const many = warnings.length > 1 || together;
+    const oneDay = warnings.every((t) => t.date === first.date); // two sessions on one day
+    lines.push(`What is your plan for ${oneDay ? (many ? 'both sessions' : 'that session') : many ? 'those days' : 'that day'}?`);
   }
   if (watches.length) lines.push(`A storm watch is also out for ${days(watches)}.`, 'What is the plan if I cannot travel?');
   const open = d.trips.filter((t) => !t.treated).length; // sessions that can still be missed
@@ -176,12 +179,15 @@ export function driverMessage(d) {
   const asking = ['ASK_NOW', 'ASK_TODAY', 'MORNING'].includes(d.state);
   // After the clinic's answer, a usual trip on the same day as a moved one is listed too.
   const said = new Set(d.clinicAnswers.map((t) => t.date));
-  const trips = (asking ? d.trips : [...d.clinicAnswers, ...d.allTrips.filter((t) => !t.settled && said.has(t.date))])
-    .filter((t) => !t.treated).sort((a, b) => (`${a.date}${a.leave ?? ''}` < `${b.date}${b.leave ?? ''}` ? -1 : 1));
+  const list = [...(asking ? d.trips : d.allTrips.filter((t) => !t.settled && said.has(t.date))), ...d.clinicAnswers];
+  // The day that a moved session has left: the driver is not needed then.
+  const left = list.filter((t) => t.sessionDate !== t.date && t.sessionDate >= today && !list.some((x) => x.date === t.sessionDate))
+    .map((t) => ({ date: t.sessionDate, off: true, movedTo: t.date }));
+  const trips = [...list, ...left].filter((t) => !t.treated).sort((a, b) => (`${a.date}${a.leave ?? ''}` < `${b.date}${b.leave ?? ''}` ? -1 : 1));
   if (!trips.length || !(asking || d.state === 'CLINIC_SAID')) return null;
   const lines = trips.map((t) => {
     const day = upper(dayWord(t.date, today));
-    if (t.off) return `${day}: no trip.`;
+    if (t.off) return `${day}: no trip.${t.movedTo ? ` It moved to ${dayWord(t.movedTo, today)}.` : ''}`;
     const clock = (iso) => { const w = wallClock(toMs(iso), d.timeZone); return w.date === t.date ? sayTime(w.time) : null; };
     const from = t.alertStart && clock(t.alertStart); const to = t.alertEnd && clock(t.alertEnd);
     const alert = t.alert && t.level !== 'none' ? ` ${t.alert}${from ? ` from ${from}` : ''}${to ? ` until ${to}` : ''}${!from && !to ? ' all day' : ''}.` : '';
