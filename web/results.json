@@ -124,8 +124,8 @@
    "cityDays": 10
   },
   "flaggedWithLimit": {
-   "sessions": 27,
-   "cityDays": 9
+   "sessions": 17,
+   "cityDays": 7
   },
   "clearTimeExisted": {
    "sessions": 36,
@@ -311,8 +311,8 @@
     "cityDays": 4
    },
    "flaggedWithLimit": {
-    "sessions": 8,
-    "cityDays": 2
+    "sessions": 3,
+    "cityDays": 1
    },
    "clearTimeExisted": {
     "sessions": 12,
@@ -404,8 +404,8 @@
     "cityDays": 1
    },
    "flaggedWithLimit": {
-    "sessions": 15,
-    "cityDays": 5
+    "sessions": 10,
+    "cityDays": 4
    },
    "clearTimeExisted": {
     "sessions": 17,
@@ -589,8 +589,8 @@
     "cityDays": 9
    },
    "flaggedWithLimit": {
-    "sessions": 25,
-    "cityDays": 8
+    "sessions": 15,
+    "cityDays": 6
    },
    "clearTimeExisted": {
     "sessions": 30,
@@ -776,8 +776,8 @@
      "cityDays": 3
     },
     "flaggedWithLimit": {
-     "sessions": 8,
-     "cityDays": 2
+     "sessions": 3,
+     "cityDays": 1
     },
     "clearTimeExisted": {
      "sessions": 8,
@@ -869,8 +869,8 @@
      "cityDays": 1
     },
     "flaggedWithLimit": {
-     "sessions": 13,
-     "cityDays": 4
+     "sessions": 8,
+     "cityDays": 3
     },
     "clearTimeExisted": {
      "sessions": 15,

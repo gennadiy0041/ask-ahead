@@ -248,7 +248,7 @@ function ask(s, moved) {
   const d = s.decision;
   const words = buildScript(d);
   const { desk } = d;
-  const sessions = (d.trips.length ? d.trips : d.allTrips).filter((t) => t.sessionDate);
+  const sessions = (d.trips.length ? d.trips : d.allTrips).filter((t) => t.sessionDate && !t.treated);
   const today = d.allTrips.find((t) => t.today && t.phase === 'ahead');
   const parts = [];
   if (words) {
@@ -299,7 +299,7 @@ function answerForm(s, sessions) {
     problem.textContent = bad ? `Put in the new time for ${bad.t.day}.` : chosen.length ? '' : 'Choose an answer for at least one day.';
     if (problem.textContent) return;
     keepAnswers(chosen.map((r) => recordAnswer({
-      date: r.t.sessionDate, type: r.type, trip: r.type === 'MOVED' ? movedTrip(s, r) : null, plan: s.plan, events: s.events, now: s.now, timeZone: s.timeZone,
+      date: r.t.sessionDate, type: r.type, trip: r.type === 'MOVED' ? movedTrip(s, r) : null, plan: s.plan, events: s.events, now: s.now, timeZone: s.timeZone, answers: s.answers,
     })));
     go('#/');
   });
