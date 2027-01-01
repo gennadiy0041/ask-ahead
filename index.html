@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask Ahead: storm alerts and your radiation trips</title>
+<meta name="description" content="Checks the official US winter storm alerts against your next radiation trips, and gives you the words to ask your clinic while someone can still answer.">
+<meta property="og:title" content="Ask Ahead">
+<meta property="og:description" content="Radiation is every weekday. Storms come when they like. Ask your clinic while someone can still answer.">
+<meta property="og:image" content="https://gennadiy0041.github.io/ask-ahead/cover.png">
+<meta name="theme-color" content="#14202B">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the answer</a>
+<div id="page">
+  <div id="app">
+    <header class="bar">
+      <a class="brand" href="#/">Ask Ahead</a>
+      <nav id="nav" aria-label="Pages"></nav>
+    </header>
+    <main id="main" tabindex="-1"><p class="pad">Opening…</p></main>
+    <footer>
+      <p id="footer"></p>
+      <p><a href="proof.html">How often it works, and how often it fails</a></p>
+    </footer>
+  </div>
+  <aside id="replay" aria-label="Replay of a real storm" hidden></aside>
+</div>
+<noscript><p class="pad">Ask Ahead needs JavaScript. For storm alerts, open <a href="https://www.weather.gov/">weather.gov</a>.</p></noscript>
+</body>
+</html>

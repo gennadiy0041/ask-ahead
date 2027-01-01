@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask Ahead: how often it works, and how often it fails</title>
+<meta name="description" content="Ask Ahead replayed on four real winters in four US cities: what it would have known in time, and what it would have missed.">
+<meta name="theme-color" content="#14202B">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="proof.css">
+<script type="module" src="proof.js"></script>
+</head>
+<body class="proof">
+<div id="app">
+  <header class="bar"><a class="brand" href="index.html">Ask Ahead</a><nav aria-label="Pages"><a href="index.html?replay=minneapolis&amp;stop=1#/">See the storm</a></nav></header>
+  <main id="main">
+    <h1>Would it have known in time? <span data-n="caught"></span> times out of <span data-n="inWarning"></span>.</h1>
+    <p>Made-up patients in four US cities had a radiation session at 8, 10, 12, 2 and 4 o’clock on every weekday of four real winters. That is <span data-n="all"></span> sessions. Ask Ahead then read the real alerts in the order in which they were published.</p>
+
+    <section>
+      <h2><span data-n="inWarning"></span> trips met a storm warning</h2>
+      <p>At 4 pm on the clinic day before, was there already something to ask about?</p>
+      <div id="caught"></div>
+    </section>
+
+    <section>
+      <h2><span data-n="flagged"></span> times it said “ask”</h2>
+      <p>And what the alerts said when it was time to leave home.</p>
+      <div id="flags"></div>
+      <p>If a plain advisory also meant “ask”, there would be <span data-n="moreFlags"></span> more calls to clinics, to catch <span data-n="moreCaught"></span> more trips. So an advisory is only shown.</p>
+    </section>
+
+    <section>
+      <h2>City by city</h2>
+      <div class="scroll" tabindex="0" role="region" aria-label="Results by city"><table id="cities"></table></div>
+      <p class="small">Sessions on one day share one storm, so they are not independent. The number of days is given beside them.</p>
+    </section>
+
+    <section>
+      <h2>Why the order of the bulletins matters</h2>
+      <p>Every alert has two clocks: when the storm comes, and when people were told. Each line below is one bulletin for Minneapolis in February 2023, from the first to the last. The dark columns are the trips.</p>
+      <div id="clocks"></div>
+      <p>On Monday at 2:09 pm the start moved from 6 pm to 3 pm on Tuesday. A list of past storms shows only the last version, and then everything looks as if it had been known from the beginning. Ask Ahead keeps both clocks, so the numbers above use no knowledge from the future.</p>
+    </section>
+
+    <section>
+      <h2>Every miss, by day</h2>
+      <p>A city-day is here if at least one session was inside a warning and nothing had asked for a call at 4 pm on the clinic day before.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Missed days"><table id="missed"></table></div>
+      <p><span data-n="afterGap"></span> of the <span data-n="missed"></span> missed trips came on the first clinic day after a weekend or a holiday. By 6 am on the day itself, <span data-n="atSix"></span> of the <span data-n="inWarning"></span> were known, but by then little time is left to arrange anything.</p>
+      <p><span data-n="dayBefore"></span> of the <span data-n="missed"></span> were already out at 4 pm on the day before, a Sunday or a holiday, when the desk is closed. So the page and the calendar reminder also ask you to look then. With that look, <span data-n="withDayBefore"></span> of the <span data-n="inWarning"></span> would have been known before the night.</p>
+    </section>
+
+    <section>
+      <h2>What this does not show</h2>
+      <ul>
+        <li>It does not show that asking early saves a treatment. That is plausible, and nobody has measured it here.</li>
+        <li>It does not show that clinics can move a session. They may say no.</li>
+        <li>An alert is not a missed visit, and a missed visit can often be made up. Your care team decides.</li>
+        <li>No clinician has reviewed Ask Ahead, and no patient has tested it.</li>
+        <li>Live alerts cover the United States only. Extreme cold is not judged. Snow squall warnings come minutes ahead and are left out of these numbers.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Why winter and radiation</h2>
+      <p>External radiation is usually given on every weekday for weeks. At one center in western New York, patients came to 93.9% of planned visits on ordinary days and to 77.8% on days of severe winter weather. Without the days when the center itself was closed, it was 84.8% (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11096828/">study</a>). The American Cancer Society tells patients who miss a session to call soon and ask whether to make it up right away or whether a short wait is safe (<a href="https://www.cancer.org/cancer/supportive-care/coping-with-cancer-after-a-natural-disaster.html">advice</a>). That question is in almost every script here.</p>
+    </section>
+
+    <section>
+      <h2>Others who work on this</h2>
+      <ul id="others"></ul>
+    </section>
+
+    <section>
+      <h2>Check it yourself</h2>
+      <p>The alerts come from the National Weather Service, through the archive of the Iowa Environmental Mesonet: <span data-n="bulletins"></span> bulletins. They are in the <a href="https://github.com/gennadiy0041/ask-ahead">source code</a>, and one command gives all the numbers on this page again. The numbers are also here as <a href="results.json">a file</a>.</p>
+    </section>
+  </main>
+  <footer><p id="footer"></p></footer>
+</div>
+</body>
+</html>

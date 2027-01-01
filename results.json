@@ -1,0 +1,1397 @@
+{
+ "madeBy": "node sim/run.js",
+ "source": "National Weather Service bulletins, from the Iowa Environmental Mesonet archive (iem.weather.im/json/vtec_event.py)",
+ "settings": {
+  "winters": [
+   2022,
+   2023,
+   2024,
+   2025
+  ],
+  "season": {
+   "from": "11-01",
+   "to": "03-31"
+  },
+  "appointments": [
+   "08:00",
+   "10:00",
+   "12:00",
+   "14:00",
+   "16:00"
+  ],
+  "leaveBeforeMinutes": 60,
+  "homeAfterMinutes": 90,
+  "desk": {
+   "open": "08:00",
+   "close": "16:30"
+  },
+  "deskCheck": "16:00",
+  "morningCheck": "06:00",
+  "previousSessionMinutes": 15,
+  "closedDays": [
+   "2022-11-24",
+   "2022-12-26",
+   "2023-01-02",
+   "2023-11-23",
+   "2023-12-25",
+   "2024-01-01",
+   "2024-11-28",
+   "2024-12-25",
+   "2025-01-01",
+   "2025-11-27",
+   "2025-12-25",
+   "2026-01-01"
+  ],
+  "otherFederalHolidays": [
+   "2022-11-11",
+   "2023-01-16",
+   "2023-02-20",
+   "2023-11-10",
+   "2024-01-15",
+   "2024-02-19",
+   "2024-11-11",
+   "2025-01-20",
+   "2025-02-17",
+   "2025-11-11",
+   "2026-01-19",
+   "2026-02-16"
+  ]
+ },
+ "bulletins": 1313,
+ "firstBulletin": "20221114",
+ "lastBulletin": "20260402",
+ "notes": [
+  "Sessions and patients are made up. The alerts are real.",
+  "Sessions on one day share one storm, so they are not independent. City-days are given beside sessions.",
+  "An alert is not a missed treatment.",
+  "Snow squall warnings are short and come for counties, minutes ahead. They are counted apart and are not in the main numbers."
+ ],
+ "total": {
+  "all": {
+   "sessions": 8380,
+   "cityDays": 1676
+  },
+  "inWarning": {
+   "sessions": 127,
+   "cityDays": 33
+  },
+  "caughtAtDeskCheck": {
+   "sessions": 94,
+   "cityDays": 23
+  },
+  "caughtByPreviousSession": {
+   "sessions": 80,
+   "cityDays": 24
+  },
+  "knownAtSix": {
+   "sessions": 123,
+   "cityDays": 30
+  },
+  "missed": {
+   "sessions": 33,
+   "cityDays": 10
+  },
+  "missedNothingOut": {
+   "sessions": 19,
+   "cityDays": 6
+  },
+  "missedOnlyAdvisory": {
+   "sessions": 14,
+   "cityDays": 4
+  },
+  "missedAfterGap": {
+   "sessions": 18,
+   "cityDays": 5
+  },
+  "missedButOutTheDayBefore": {
+   "sessions": 14,
+   "cityDays": 3
+  },
+  "flagged": {
+   "sessions": 126,
+   "cityDays": 30
+  },
+  "flaggedEndedAsWarning": {
+   "sessions": 94,
+   "cityDays": 23
+  },
+  "flaggedEndedAsAdvisory": {
+   "sessions": 13,
+   "cityDays": 6
+  },
+  "unneeded": {
+   "sessions": 19,
+   "cityDays": 10
+  },
+  "flaggedWithLimit": {
+   "sessions": 17,
+   "cityDays": 7
+  },
+  "clearTimeExisted": {
+   "sessions": 36,
+   "cityDays": 12
+  },
+  "ifAdvisoryAlsoAsked": {
+   "extraFlags": {
+    "sessions": 161,
+    "cityDays": 49
+   },
+   "extraCaught": {
+    "sessions": 14,
+    "cityDays": 4
+   }
+  },
+  "warningIssuedOnTheWay": {
+   "sessions": 3,
+   "cityDays": 2
+  },
+  "snowSquall": {
+   "inForceWhenLeaving": {
+    "sessions": 1,
+    "cityDays": 1
+   },
+   "inForceOrIssuedOnTheWay": {
+    "sessions": 6,
+    "cityDays": 4
+   }
+  }
+ },
+ "cities": [
+  {
+   "id": "philadelphia",
+   "name": "Philadelphia",
+   "zone": "PAZ071",
+   "all": {
+    "sessions": 2095,
+    "cityDays": 419
+   },
+   "inWarning": {
+    "sessions": 9,
+    "cityDays": 2
+   },
+   "caughtAtDeskCheck": {
+    "sessions": 9,
+    "cityDays": 2
+   },
+   "caughtByPreviousSession": {
+    "sessions": 2,
+    "cityDays": 2
+   },
+   "knownAtSix": {
+    "sessions": 9,
+    "cityDays": 2
+   },
+   "missed": {
+    "sessions": 0,
+    "cityDays": 0
+   },
+   "missedNothingOut": {
+    "sessions": 0,
+    "cityDays": 0
+   },
+   "missedOnlyAdvisory": {
+    "sessions": 0,
+    "cityDays": 0
+   },
+   "missedAfterGap": {
+    "sessions": 0,
+    "cityDays": 0
+   },
+   "missedButOutTheDayBefore": {
+    "sessions": 0,
+    "cityDays": 0
+   },
+   "flagged": {
+    "sessions": 16,
+    "cityDays": 4
+   },
+   "flaggedEndedAsWarning": {
+    "sessions": 9,
+    "cityDays": 2
+   },
+   "flaggedEndedAsAdvisory": {
+    "sessions": 3,
+    "cityDays": 1
+   },
+   "unneeded": {
+    "sessions": 4,
+    "cityDays": 2
+   },
+   "flaggedWithLimit": {
+    "sessions": 3,
+    "cityDays": 1
+   },
+   "clearTimeExisted": {
+    "sessions": 6,
+    "cityDays": 2
+   },
+   "ifAdvisoryAlsoAsked": {
+    "extraFlags": {
+     "sessions": 15,
+     "cityDays": 7
+    },
+    "extraCaught": {
+     "sessions": 0,
+     "cityDays": 0
+    }
+   },
+   "warningIssuedOnTheWay": {
+    "sessions": 0,
+    "cityDays": 0
+   },
+   "snowSquall": {
+    "inForceWhenLeaving": {
+     "sessions": 0,
+     "cityDays": 0
+    },
+    "inForceOrIssuedOnTheWay": {
+     "sessions": 0,
+     "cityDays": 0
+    }
+   }
+  },
+  {
+   "id": "buffalo",
+   "name": "Buffalo",
+   "zone": "NYZ010",
+   "all": {
+    "sessions": 2095,
+    "cityDays": 419
+   },
+   "inWarning": {
+    "sessions": 64,
+    "cityDays": 17
+   },
+   "caughtAtDeskCheck": {
+    "sessions": 50,
+    "cityDays": 11
+   },
+   "caughtByPreviousSession": {
+    "sessions": 44,
+    "cityDays": 11
+   },
+   "knownAtSix": {
+    "sessions": 60,
+    "cityDays": 14
+   },
+   "missed": {
+    "sessions": 14,
+    "cityDays": 6
+   },
+   "missedNothingOut": {
+    "sessions": 9,
+    "cityDays": 4
+   },
+   "missedOnlyAdvisory": {
+    "sessions": 5,
+    "cityDays": 2
+   },
+   "missedAfterGap": {
+    "sessions": 8,
+    "cityDays": 3
+   },
+   "missedButOutTheDayBefore": {
+    "sessions": 4,
+    "cityDays": 1
+   },
+   "flagged": {
+    "sessions": 62,
+    "cityDays": 13
+   },
+   "flaggedEndedAsWarning": {
+    "sessions": 50,
+    "cityDays": 11
+   },
+   "flaggedEndedAsAdvisory": {
+    "sessions": 3,
+    "cityDays": 1
+   },
+   "unneeded": {
+    "sessions": 9,
+    "cityDays": 4
+   },
+   "flaggedWithLimit": {
+    "sessions": 3,
+    "cityDays": 1
+   },
+   "clearTimeExisted": {
+    "sessions": 12,
+    "cityDays": 3
+   },
+   "ifAdvisoryAlsoAsked": {
+    "extraFlags": {
+     "sessions": 72,
+     "cityDays": 20
+    },
+    "extraCaught": {
+     "sessions": 5,
+     "cityDays": 2
+    }
+   },
+   "warningIssuedOnTheWay": {
+    "sessions": 3,
+    "cityDays": 2
+   },
+   "snowSquall": {
+    "inForceWhenLeaving": {
+     "sessions": 0,
+     "cityDays": 0
+    },
+    "inForceOrIssuedOnTheWay": {
+     "sessions": 4,
+     "cityDays": 3
+    }
+   }
+  },
+  {
+   "id": "minneapolis",
+   "name": "Minneapolis",
+   "zone": "MNZ060",
+   "all": {
+    "sessions": 2095,
+    "cityDays": 419
+   },
+   "inWarning": {
+    "sessions": 42,
+    "cityDays": 11
+   },
+   "caughtAtDeskCheck": {
+    "sessions": 32,
+    "cityDays": 9
+   },
+   "caughtByPreviousSession": {
+    "sessions": 28,
+    "cityDays": 9
+   },
+   "knownAtSix": {
+    "sessions": 42,
+    "cityDays": 11
+   },
+   "missed": {
+    "sessions": 10,
+    "cityDays": 2
+   },
+   "missedNothingOut": {
+    "sessions": 5,
+    "cityDays": 1
+   },
+   "missedOnlyAdvisory": {
+    "sessions": 5,
+    "cityDays": 1
+   },
+   "missedAfterGap": {
+    "sessions": 5,
+    "cityDays": 1
+   },
+   "missedButOutTheDayBefore": {
+    "sessions": 5,
+    "cityDays": 1
+   },
+   "flagged": {
+    "sessions": 37,
+    "cityDays": 10
+   },
+   "flaggedEndedAsWarning": {
+    "sessions": 32,
+    "cityDays": 9
+   },
+   "flaggedEndedAsAdvisory": {
+    "sessions": 3,
+    "cityDays": 3
+   },
+   "unneeded": {
+    "sessions": 2,
+    "cityDays": 1
+   },
+   "flaggedWithLimit": {
+    "sessions": 10,
+    "cityDays": 4
+   },
+   "clearTimeExisted": {
+    "sessions": 17,
+    "cityDays": 6
+   },
+   "ifAdvisoryAlsoAsked": {
+    "extraFlags": {
+     "sessions": 47,
+     "cityDays": 14
+    },
+    "extraCaught": {
+     "sessions": 5,
+     "cityDays": 1
+    }
+   },
+   "warningIssuedOnTheWay": {
+    "sessions": 0,
+    "cityDays": 0
+   },
+   "snowSquall": {
+    "inForceWhenLeaving": {
+     "sessions": 1,
+     "cityDays": 1
+    },
+    "inForceOrIssuedOnTheWay": {
+     "sessions": 2,
+     "cityDays": 1
+    }
+   }
+  },
+  {
+   "id": "boston",
+   "name": "Boston",
+   "zone": "MAZ015",
+   "all": {
+    "sessions": 2095,
+    "cityDays": 419
+   },
+   "inWarning": {
+    "sessions": 12,
+    "cityDays": 3
+   },
+   "caughtAtDeskCheck": {
+    "sessions": 3,
+    "cityDays": 1
+   },
+   "caughtByPreviousSession": {
+    "sessions": 6,
+    "cityDays": 2
+   },
+   "knownAtSix": {
+    "sessions": 12,
+    "cityDays": 3
+   },
+   "missed": {
+    "sessions": 9,
+    "cityDays": 2
+   },
+   "missedNothingOut": {
+    "sessions": 5,
+    "cityDays": 1
+   },
+   "missedOnlyAdvisory": {
+    "sessions": 4,
+    "cityDays": 1
+   },
+   "missedAfterGap": {
+    "sessions": 5,
+    "cityDays": 1
+   },
+   "missedButOutTheDayBefore": {
+    "sessions": 5,
+    "cityDays": 1
+   },
+   "flagged": {
+    "sessions": 11,
+    "cityDays": 3
+   },
+   "flaggedEndedAsWarning": {
+    "sessions": 3,
+    "cityDays": 1
+   },
+   "flaggedEndedAsAdvisory": {
+    "sessions": 4,
+    "cityDays": 1
+   },
+   "unneeded": {
+    "sessions": 4,
+    "cityDays": 3
+   },
+   "flaggedWithLimit": {
+    "sessions": 1,
+    "cityDays": 1
+   },
+   "clearTimeExisted": {
+    "sessions": 1,
+    "cityDays": 1
+   },
+   "ifAdvisoryAlsoAsked": {
+    "extraFlags": {
+     "sessions": 27,
+     "cityDays": 8
+    },
+    "extraCaught": {
+     "sessions": 4,
+     "cityDays": 1
+    }
+   },
+   "warningIssuedOnTheWay": {
+    "sessions": 0,
+    "cityDays": 0
+   },
+   "snowSquall": {
+    "inForceWhenLeaving": {
+     "sessions": 0,
+     "cityDays": 0
+    },
+    "inForceOrIssuedOnTheWay": {
+     "sessions": 0,
+     "cityDays": 0
+    }
+   }
+  }
+ ],
+ "withoutOtherFederalHolidays": {
+  "total": {
+   "all": {
+    "sessions": 8140,
+    "cityDays": 1628
+   },
+   "inWarning": {
+    "sessions": 115,
+    "cityDays": 30
+   },
+   "caughtAtDeskCheck": {
+    "sessions": 79,
+    "cityDays": 19
+   },
+   "caughtByPreviousSession": {
+    "sessions": 65,
+    "cityDays": 20
+   },
+   "knownAtSix": {
+    "sessions": 111,
+    "cityDays": 27
+   },
+   "missed": {
+    "sessions": 36,
+    "cityDays": 11
+   },
+   "missedNothingOut": {
+    "sessions": 22,
+    "cityDays": 7
+   },
+   "missedOnlyAdvisory": {
+    "sessions": 14,
+    "cityDays": 4
+   },
+   "missedAfterGap": {
+    "sessions": 21,
+    "cityDays": 6
+   },
+   "missedButOutTheDayBefore": {
+    "sessions": 20,
+    "cityDays": 5
+   },
+   "flagged": {
+    "sessions": 110,
+    "cityDays": 26
+   },
+   "flaggedEndedAsWarning": {
+    "sessions": 79,
+    "cityDays": 19
+   },
+   "flaggedEndedAsAdvisory": {
+    "sessions": 13,
+    "cityDays": 6
+   },
+   "unneeded": {
+    "sessions": 18,
+    "cityDays": 9
+   },
+   "flaggedWithLimit": {
+    "sessions": 15,
+    "cityDays": 6
+   },
+   "clearTimeExisted": {
+    "sessions": 30,
+    "cityDays": 10
+   },
+   "ifAdvisoryAlsoAsked": {
+    "extraFlags": {
+     "sessions": 151,
+     "cityDays": 46
+    },
+    "extraCaught": {
+     "sessions": 14,
+     "cityDays": 4
+    }
+   },
+   "warningIssuedOnTheWay": {
+    "sessions": 3,
+    "cityDays": 2
+   },
+   "snowSquall": {
+    "inForceWhenLeaving": {
+     "sessions": 1,
+     "cityDays": 1
+    },
+    "inForceOrIssuedOnTheWay": {
+     "sessions": 6,
+     "cityDays": 4
+    }
+   }
+  },
+  "cities": [
+   {
+    "id": "philadelphia",
+    "name": "Philadelphia",
+    "zone": "PAZ071",
+    "all": {
+     "sessions": 2035,
+     "cityDays": 407
+    },
+    "inWarning": {
+     "sessions": 9,
+     "cityDays": 2
+    },
+    "caughtAtDeskCheck": {
+     "sessions": 9,
+     "cityDays": 2
+    },
+    "caughtByPreviousSession": {
+     "sessions": 2,
+     "cityDays": 2
+    },
+    "knownAtSix": {
+     "sessions": 9,
+     "cityDays": 2
+    },
+    "missed": {
+     "sessions": 0,
+     "cityDays": 0
+    },
+    "missedNothingOut": {
+     "sessions": 0,
+     "cityDays": 0
+    },
+    "missedOnlyAdvisory": {
+     "sessions": 0,
+     "cityDays": 0
+    },
+    "missedAfterGap": {
+     "sessions": 0,
+     "cityDays": 0
+    },
+    "missedButOutTheDayBefore": {
+     "sessions": 0,
+     "cityDays": 0
+    },
+    "flagged": {
+     "sessions": 16,
+     "cityDays": 4
+    },
+    "flaggedEndedAsWarning": {
+     "sessions": 9,
+     "cityDays": 2
+    },
+    "flaggedEndedAsAdvisory": {
+     "sessions": 3,
+     "cityDays": 1
+    },
+    "unneeded": {
+     "sessions": 4,
+     "cityDays": 2
+    },
+    "flaggedWithLimit": {
+     "sessions": 3,
+     "cityDays": 1
+    },
+    "clearTimeExisted": {
+     "sessions": 6,
+     "cityDays": 2
+    },
+    "ifAdvisoryAlsoAsked": {
+     "extraFlags": {
+      "sessions": 12,
+      "cityDays": 6
+     },
+     "extraCaught": {
+      "sessions": 0,
+      "cityDays": 0
+     }
+    },
+    "warningIssuedOnTheWay": {
+     "sessions": 0,
+     "cityDays": 0
+    },
+    "snowSquall": {
+     "inForceWhenLeaving": {
+      "sessions": 0,
+      "cityDays": 0
+     },
+     "inForceOrIssuedOnTheWay": {
+      "sessions": 0,
+      "cityDays": 0
+     }
+    }
+   },
+   {
+    "id": "buffalo",
+    "name": "Buffalo",
+    "zone": "NYZ010",
+    "all": {
+     "sessions": 2035,
+     "cityDays": 407
+    },
+    "inWarning": {
+     "sessions": 52,
+     "cityDays": 14
+    },
+    "caughtAtDeskCheck": {
+     "sessions": 37,
+     "cityDays": 8
+    },
+    "caughtByPreviousSession": {
+     "sessions": 31,
+     "cityDays": 8
+    },
+    "knownAtSix": {
+     "sessions": 48,
+     "cityDays": 11
+    },
+    "missed": {
+     "sessions": 15,
+     "cityDays": 6
+    },
+    "missedNothingOut": {
+     "sessions": 10,
+     "cityDays": 4
+    },
+    "missedOnlyAdvisory": {
+     "sessions": 5,
+     "cityDays": 2
+    },
+    "missedAfterGap": {
+     "sessions": 9,
+     "cityDays": 3
+    },
+    "missedButOutTheDayBefore": {
+     "sessions": 8,
+     "cityDays": 2
+    },
+    "flagged": {
+     "sessions": 48,
+     "cityDays": 10
+    },
+    "flaggedEndedAsWarning": {
+     "sessions": 37,
+     "cityDays": 8
+    },
+    "flaggedEndedAsAdvisory": {
+     "sessions": 3,
+     "cityDays": 1
+    },
+    "unneeded": {
+     "sessions": 8,
+     "cityDays": 3
+    },
+    "flaggedWithLimit": {
+     "sessions": 3,
+     "cityDays": 1
+    },
+    "clearTimeExisted": {
+     "sessions": 8,
+     "cityDays": 2
+    },
+    "ifAdvisoryAlsoAsked": {
+     "extraFlags": {
+      "sessions": 70,
+      "cityDays": 19
+     },
+     "extraCaught": {
+      "sessions": 5,
+      "cityDays": 2
+     }
+    },
+    "warningIssuedOnTheWay": {
+     "sessions": 3,
+     "cityDays": 2
+    },
+    "snowSquall": {
+     "inForceWhenLeaving": {
+      "sessions": 0,
+      "cityDays": 0
+     },
+     "inForceOrIssuedOnTheWay": {
+      "sessions": 4,
+      "cityDays": 3
+     }
+    }
+   },
+   {
+    "id": "minneapolis",
+    "name": "Minneapolis",
+    "zone": "MNZ060",
+    "all": {
+     "sessions": 2035,
+     "cityDays": 407
+    },
+    "inWarning": {
+     "sessions": 42,
+     "cityDays": 11
+    },
+    "caughtAtDeskCheck": {
+     "sessions": 30,
+     "cityDays": 8
+    },
+    "caughtByPreviousSession": {
+     "sessions": 26,
+     "cityDays": 8
+    },
+    "knownAtSix": {
+     "sessions": 42,
+     "cityDays": 11
+    },
+    "missed": {
+     "sessions": 12,
+     "cityDays": 3
+    },
+    "missedNothingOut": {
+     "sessions": 7,
+     "cityDays": 2
+    },
+    "missedOnlyAdvisory": {
+     "sessions": 5,
+     "cityDays": 1
+    },
+    "missedAfterGap": {
+     "sessions": 7,
+     "cityDays": 2
+    },
+    "missedButOutTheDayBefore": {
+     "sessions": 7,
+     "cityDays": 2
+    },
+    "flagged": {
+     "sessions": 35,
+     "cityDays": 9
+    },
+    "flaggedEndedAsWarning": {
+     "sessions": 30,
+     "cityDays": 8
+    },
+    "flaggedEndedAsAdvisory": {
+     "sessions": 3,
+     "cityDays": 3
+    },
+    "unneeded": {
+     "sessions": 2,
+     "cityDays": 1
+    },
+    "flaggedWithLimit": {
+     "sessions": 8,
+     "cityDays": 3
+    },
+    "clearTimeExisted": {
+     "sessions": 15,
+     "cityDays": 5
+    },
+    "ifAdvisoryAlsoAsked": {
+     "extraFlags": {
+      "sessions": 47,
+      "cityDays": 14
+     },
+     "extraCaught": {
+      "sessions": 5,
+      "cityDays": 1
+     }
+    },
+    "warningIssuedOnTheWay": {
+     "sessions": 0,
+     "cityDays": 0
+    },
+    "snowSquall": {
+     "inForceWhenLeaving": {
+      "sessions": 1,
+      "cityDays": 1
+     },
+     "inForceOrIssuedOnTheWay": {
+      "sessions": 2,
+      "cityDays": 1
+     }
+    }
+   },
+   {
+    "id": "boston",
+    "name": "Boston",
+    "zone": "MAZ015",
+    "all": {
+     "sessions": 2035,
+     "cityDays": 407
+    },
+    "inWarning": {
+     "sessions": 12,
+     "cityDays": 3
+    },
+    "caughtAtDeskCheck": {
+     "sessions": 3,
+     "cityDays": 1
+    },
+    "caughtByPreviousSession": {
+     "sessions": 6,
+     "cityDays": 2
+    },
+    "knownAtSix": {
+     "sessions": 12,
+     "cityDays": 3
+    },
+    "missed": {
+     "sessions": 9,
+     "cityDays": 2
+    },
+    "missedNothingOut": {
+     "sessions": 5,
+     "cityDays": 1
+    },
+    "missedOnlyAdvisory": {
+     "sessions": 4,
+     "cityDays": 1
+    },
+    "missedAfterGap": {
+     "sessions": 5,
+     "cityDays": 1
+    },
+    "missedButOutTheDayBefore": {
+     "sessions": 5,
+     "cityDays": 1
+    },
+    "flagged": {
+     "sessions": 11,
+     "cityDays": 3
+    },
+    "flaggedEndedAsWarning": {
+     "sessions": 3,
+     "cityDays": 1
+    },
+    "flaggedEndedAsAdvisory": {
+     "sessions": 4,
+     "cityDays": 1
+    },
+    "unneeded": {
+     "sessions": 4,
+     "cityDays": 3
+    },
+    "flaggedWithLimit": {
+     "sessions": 1,
+     "cityDays": 1
+    },
+    "clearTimeExisted": {
+     "sessions": 1,
+     "cityDays": 1
+    },
+    "ifAdvisoryAlsoAsked": {
+     "extraFlags": {
+      "sessions": 22,
+      "cityDays": 7
+     },
+     "extraCaught": {
+      "sessions": 4,
+      "cityDays": 1
+     }
+    },
+    "warningIssuedOnTheWay": {
+     "sessions": 0,
+     "cityDays": 0
+    },
+    "snowSquall": {
+     "inForceWhenLeaving": {
+      "sessions": 0,
+      "cityDays": 0
+     },
+     "inForceOrIssuedOnTheWay": {
+      "sessions": 0,
+      "cityDays": 0
+     }
+    }
+   }
+  ]
+ },
+ "missedDays": [
+  {
+   "city": "minneapolis",
+   "date": "2022-11-29",
+   "sessions": [
+    {
+     "at": "08:00",
+     "outAtDeskCheck": "advisory",
+     "knownTheDayBefore": false,
+     "knownAtSix": true
+    },
+    {
+     "at": "10:00",
+     "outAtDeskCheck": "advisory",
+     "knownTheDayBefore": false,
+     "knownAtSix": true
+    },
+    {
+     "at": "12:00",
+     "outAtDeskCheck": "advisory",
+     "knownTheDayBefore": false,
+     "knownAtSix": true
+    },
+    {
+     "at": "14:00",
+     "outAtDeskCheck": "advisory",
+     "knownTheDayBefore": false,
+     "knownAtSix": true
+    },
+    {
+     "at": "16:00",
+     "outAtDeskCheck": "advisory",
+     "knownTheDayBefore": false,
+     "knownAtSix": true
+    }
+   ]
+  },
+  {
+   "city": "minneapolis",
+   "date": "2023-01-03",
+   "sessions": [
+    {
+     "at": "08:00",
+     "outAtDeskCheck": "none",
+     "knownTheDayBefore": true,
+     "knownAtSix": true
+    },
+    {
+     "at": "10:00",
+     "outAtDeskCheck": "none",
+     "knownTheDayBefore": true,
+     "knownAtSix": true
+    },
+    {
+     "at": "12:00",
+     "outAtDeskCheck": "none",
+     "knownTheDayBefore": true,
+     "knownAtSix": true
+    },
+    {
+     "at": "14:00",
+     "outAtDeskCheck": "none",
+     "knownTheDayBefore": true,
+     "knownAtSix": true
+    },
+    {
+     "at": "16:00",
+     "outAtDeskCheck": "none",
+     "knownTheDayBefore": true,
+     "knownAtSix": true
+    }
+   ]
+  },
+  {
+   "city": "buffalo",
+   "date": "2023-01-25",
+   "sessions": [
+    {
+     "at": "12:00",
+     "outAtDeskCheck": "advisory",
+     "knownTheDayBefore": false,
+     "knownAtSix": false
+    },
+    {
+     "at": "14:00",
+     "outAtDeskCheck": "advisory",
+     "knownTheDayBefore": false,
+     "knownAtSix": false
+    }
+   ]
+  },
+  {
+   "city": "boston",
+   "date": "2023-03-14",
+   "sessions": [
+    {
+     "at": "10:00",
+     "outAtDeskCheck": "advisory",
+     "knownTheDayBefore": false,
+     "knownAtSix": true
+    },
+    {
+     "at": "12:00",
+     "outAtDeskCheck": "advisory",
+     "knownTheDayBefore": false,
+     "knownAtSix": true
+    },
+    {
+     "at": "14:00",
+     "outAtDeskCheck": "advisory",
+     "knownTheDayBefore": false,
+     "knownAtSix": true
+    },
+    {
+     "at": "16:00",
+     "outAtDeskCheck": "advisory",
+     "knownTheDayBefore": false,
+     "knownAtSix": true
+    }
+   ]
+  },
+  {
+   "city": "buffalo",
+   "date": "2024-01-15",
+   "sessions": [
+    {
+     "at": "08:00",
+     "outAtDeskCheck": "none",
+     "knownTheDayBefore": false,
+     "knownAtSix": true
+    },
+    {
+     "at": "10:00",
+     "outAtDeskCheck": "none",
+     "knownTheDayBefore": false,
+     "knownAtSix": true
+    },
+    {
+     "at": "12:00",
+     "outAtDeskCheck": "none",
+     "knownTheDayBefore": false,
+     "knownAtSix": true
+    }
+   ]
+  },
+  {
+   "city": "buffalo",
+   "date": "2025-01-13",
+   "sessions": [
+    {
+     "at": "16:00",
+     "outAtDeskCheck": "none",
+     "knownTheDayBefore": false,
+     "knownAtSix": false
+    }
+   ]
+  },
+  {
+   "city": "buffalo",
+   "date": "2025-01-20",
+   "sessions": [
+    {
+     "at": "10:00",
+     "outAtDeskCheck": "none",
+     "knownTheDayBefore": true,
+     "knownAtSix": true
+    },
+    {
+     "at": "12:00",
+     "outAtDeskCheck": "none",
+     "knownTheDayBefore": true,
+     "knownAtSix": true
+    },
+    {
+     "at": "14:00",
+     "outAtDeskCheck": "none",
+     "knownTheDayBefore": true,
+     "knownAtSix": true
+    },
+    {
+     "at": "16:00",
+     "outAtDeskCheck": "none",
+     "knownTheDayBefore": true,
+     "knownAtSix": true
+    }
+   ]
+  },
+  {
+   "city": "buffalo",
+   "date": "2025-12-31",
+   "sessions": [
+    {
+     "at": "12:00",
+     "outAtDeskCheck": "advisory",
+     "knownTheDayBefore": false,
+     "knownAtSix": true
+    },
+    {
+     "at": "14:00",
+     "outAtDeskCheck": "advisory",
+     "knownTheDayBefore": false,
+     "knownAtSix": true
+    },
+    {
+     "at": "16:00",
+     "outAtDeskCheck": "advisory",
+     "knownTheDayBefore": false,
+     "knownAtSix": true
+    }
+   ]
+  },
+  {
+   "city": "buffalo",
+   "date": "2026-01-14",
+   "sessions": [
+    {
+     "at": "16:00",
+     "outAtDeskCheck": "none",
+     "knownTheDayBefore": false,
+     "knownAtSix": false
+    }
+   ]
+  },
+  {
+   "city": "boston",
+   "date": "2026-02-23",
+   "sessions": [
+    {
+     "at": "08:00",
+     "outAtDeskCheck": "none",
+     "knownTheDayBefore": true,
+     "knownAtSix": true
+    },
+    {
+     "at": "10:00",
+     "outAtDeskCheck": "none",
+     "knownTheDayBefore": true,
+     "knownAtSix": true
+    },
+    {
+     "at": "12:00",
+     "outAtDeskCheck": "none",
+     "knownTheDayBefore": true,
+     "knownAtSix": true
+    },
+    {
+     "at": "14:00",
+     "outAtDeskCheck": "none",
+     "knownTheDayBefore": true,
+     "knownAtSix": true
+    },
+    {
+     "at": "16:00",
+     "outAtDeskCheck": "none",
+     "knownTheDayBefore": true,
+     "knownAtSix": true
+    }
+   ]
+  }
+ ],
+ "unneededDays": [
+  {
+   "city": "boston",
+   "date": "2023-03-15",
+   "sessions": [
+    {
+     "at": "08:00",
+     "flaggedFor": "warning"
+    }
+   ]
+  },
+  {
+   "city": "buffalo",
+   "date": "2024-01-16",
+   "sessions": [
+    {
+     "at": "10:00",
+     "flaggedFor": "watch"
+    }
+   ]
+  },
+  {
+   "city": "boston",
+   "date": "2024-02-13",
+   "sessions": [
+    {
+     "at": "16:00",
+     "flaggedFor": "warning"
+    }
+   ]
+  },
+  {
+   "city": "minneapolis",
+   "date": "2024-03-25",
+   "sessions": [
+    {
+     "at": "08:00",
+     "flaggedFor": "watch"
+    },
+    {
+     "at": "10:00",
+     "flaggedFor": "watch"
+    }
+   ]
+  },
+  {
+   "city": "buffalo",
+   "date": "2024-12-13",
+   "sessions": [
+    {
+     "at": "08:00",
+     "flaggedFor": "warning"
+    },
+    {
+     "at": "10:00",
+     "flaggedFor": "warning"
+    },
+    {
+     "at": "12:00",
+     "flaggedFor": "warning"
+    }
+   ]
+  },
+  {
+   "city": "buffalo",
+   "date": "2026-01-21",
+   "sessions": [
+    {
+     "at": "08:00",
+     "flaggedFor": "warning"
+    },
+    {
+     "at": "10:00",
+     "flaggedFor": "warning"
+    }
+   ]
+  },
+  {
+   "city": "boston",
+   "date": "2026-01-26",
+   "sessions": [
+    {
+     "at": "14:00",
+     "flaggedFor": "warning"
+    },
+    {
+     "at": "16:00",
+     "flaggedFor": "warning"
+    }
+   ]
+  },
+  {
+   "city": "buffalo",
+   "date": "2026-01-26",
+   "sessions": [
+    {
+     "at": "12:00",
+     "flaggedFor": "warning"
+    },
+    {
+     "at": "14:00",
+     "flaggedFor": "warning"
+    },
+    {
+     "at": "16:00",
+     "flaggedFor": "warning"
+    }
+   ]
+  },
+  {
+   "city": "philadelphia",
+   "date": "2026-01-26",
+   "sessions": [
+    {
+     "at": "08:00",
+     "flaggedFor": "warning"
+    },
+    {
+     "at": "10:00",
+     "flaggedFor": "warning"
+    },
+    {
+     "at": "12:00",
+     "flaggedFor": "warning"
+    }
+   ]
+  },
+  {
+   "city": "philadelphia",
+   "date": "2026-02-23",
+   "sessions": [
+    {
+     "at": "16:00",
+     "flaggedFor": "watch"
+    }
+   ]
+  }
+ ]
+}
