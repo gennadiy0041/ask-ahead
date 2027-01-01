@@ -1,0 +1,11 @@
+{
+  "name": "ask-ahead",
+  "private": true,
+  "type": "module",
+  "description": "Checks official US winter storm alerts against daily radiotherapy trips, and says what to ask the clinic in time.",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "sim": "node sim/run.js"
+  },
+  "engines": { "node": ">=20" }
+}
