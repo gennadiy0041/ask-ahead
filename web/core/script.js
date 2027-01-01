@@ -43,13 +43,23 @@ export function limitSentence(limit) {
   return homeBefore ? `I need to be home before ${sayTime(homeBefore)}.` : `I cannot leave before ${sayTime(leaveAfter)}.`;
 }
 
+/** 'It runs from Tuesday at 6 pm until Thursday at 6 pm.' */
+function nearbyTimes(d) {
+  const at = (iso) => { const w = wallClock(toMs(iso), d.timeZone); return `${dayWord(w.date, todayOf(d))} at ${sayTime(w.time)}`; };
+  const { start, end } = d.nearby;
+  const until = end ? ` until ${at(end)}` : '';
+  return toMs(start) > toMs(d.asOf) ? `It starts ${at(start)}${end ? ` and runs${until}` : ''}.` : end ? `It runs${until}.` : 'It has no end time yet.';
+}
+const alsoNearby = (d) => (d.nearby ? `${upper(an(d.nearby.name))} is also out, but not during your trips. ` : '');
+
 /** What to do about the desk, in one or two short sentences. */
 function deskSentence(d, now) {
   const { desk } = d;
   if (desk.open) return `${now} The desk closes at ${sayTime(desk.closesAt)}.`;
   const next = desk.opensNext;
   const opens = next ? `The desk is closed. It opens ${next.today ? 'today' : dayWord(next.date, todayOf(d))} at ${sayTime(next.time)}.` : 'The desk is closed.';
-  if (!desk.opensAfterLeaving) return next ? `${opens} Ask then.` : opens;
+  const sooner = d.state === 'MORNING' && desk.afterHoursPhone ? ' If you must decide sooner, call the after-hours number.' : '';
+  if (!desk.opensAfterLeaving) return next ? `${opens} Ask then.${sooner}` : opens;
   return `${opens} That is after ${d.trips[0].phase === 'ahead' ? 'you leave' : 'your trip'}. ${desk.afterHoursPhone ? 'Call the after-hours number.' : 'Ask your clinic for an after-hours number.'}`;
 }
 
@@ -72,17 +82,18 @@ export function answerText(d) {
   const today = todayOf(d);
   if (d.state === 'NOTHING') {
     if (d.reason === 'NO_TRIPS') return { headline: 'There are no more trips in your plan.', detail: 'Change the plan if this is wrong.', button: 'FIX_PLAN' };
+    if (d.nearby) return { headline: `${upper(an(d.nearby.name))} is out, but not during your next trips.`, detail: `${nearbyTimes(d)} Roads can stay bad after it ends. ${checkAgain(d.nextCheck)}`, button: 'CHECK_AGAIN' };
     return { headline: 'No winter storm alert for your next trips right now.', detail: `This can change. ${checkAgain(d.nextCheck)}`, button: 'CHECK_AGAIN' };
   }
   if (d.state === 'ADVISORY') {
     const t = d.trips[0];
-    return { headline: `${upper(an(t.alert))} covers ${whose(t.date, today)} trip.`, detail: `Read the alert below. It can change. ${checkAgain(d.nextCheck)}`, button: 'CHECK_AGAIN' };
+    return { headline: `${upper(an(t.alert))} covers ${whose(t.date, today)} trip.`, detail: `Read the alert below. It can change. ${alsoNearby(d)}${checkAgain(d.nextCheck)}`, button: 'CHECK_AGAIN' };
   }
   if (d.state === 'CLINIC_SAID') {
     const lines = d.clinicAnswers.map((t) => `${t.off ? `no session ${dayWord(t.date, today)}` : `${dayWord(t.date, today)} at ${sayTime(t.appointment)}`}`);
     // The same trip as in d.quote: the first one with the most serious alert.
     const t = ['warning', 'watch', 'advisory'].map((l) => d.allTrips.find((x) => x.level === l)).find(Boolean);
-    const alert = t ? `${upper(an(t.alert))} covers ${tripWords(t, today)}. ` : '';
+    const alert = t ? `${upper(an(t.alert))} covers ${tripWords(t, today)}. ` : alsoNearby(d);
     return { headline: `Your clinic's plan: ${list(lines)}.`, detail: `${alert}Follow what your clinic told you. ${checkAgain(d.nextCheck)}`, button: 'SHOW_PLAN' };
   }
   const t = mainTrip(d);
@@ -90,7 +101,7 @@ export function answerText(d) {
   const more = d.trips.length > 1 ? ` ${d.trips.length - 1} more ${d.trips.length === 2 ? 'trip is' : 'trips are'} affected.` : '';
   const again = d.trips.some((x) => x.changedSinceAnswer) ? 'The alert has changed since your clinic answered. '
     : d.tried ? 'No answer yet: try again, leave a message, or use the patient portal. ' : '';
-  if (d.state === 'MORNING') return { headline: `Call before you leave. ${upper(an(t.alert))} covers ${trip}.`, detail: again + deskSentence(d, 'Ask now.') + more, button: 'ASK' };
+  if (d.state === 'MORNING') return { headline: `Call before you decide to leave. ${upper(an(t.alert))} covers ${trip}.`, detail: again + deskSentence(d, 'Ask now.') + more, button: 'ASK' };
   if (d.state === 'ASK_NOW') return { headline: `${upper(an(t.alert))} covers ${trip}.`, detail: again + deskSentence(d, 'Ask now.') + more, button: 'ASK' };
   return { headline: `A storm is possible during ${trip}.`, detail: again + deskSentence(d, 'Ask today.') + more, button: 'ASK' };
 }
@@ -134,6 +145,7 @@ export function buildScript(d) {
   const { homeBefore, leaveAfter } = first.limit ?? {};
   const edge = (time, iso) => !time || (iso && toMs(iso) === zonedToMs(first.date, time, d.timeZone));
   const name = edge(homeBefore, first.alertStart) && edge(leaveAfter, first.alertEnd) ? an(first.alert) : 'a storm warning';
+  let together = false;
   if (first.treated) {
     lines.push(`${upper(name)} covers my trip home.`, 'What should I do before I leave?');
   } else if (homeBefore && leaveAfter) {
@@ -143,16 +155,39 @@ export function buildScript(d) {
   } else if (leaveAfter) {
     lines.push(`${upper(name)} ends at ${sayTime(leaveAfter)}, and I cannot leave before then.`, `Can you see me later ${that}?`);
   } else {
-    lines.push(`${upper(name)} covers my trip.`, d.state === 'MORNING' ? 'What should I do before I leave?' : `What is your plan for ${that}?`);
+    lines.push(`${upper(name)} covers my trip.`);
+    if (d.state === 'MORNING') lines.push('Should I still come in today?');
+    else if (warnings.length) together = true; // one question for all days, below
+    else lines.push(`What is your plan for ${that}?`);
   }
   if (warnings.length) {
     lines.push(`${warnings.every((t) => t.alert === first.alert) ? 'The warning' : 'A storm warning'} also covers ${days(warnings)}.`);
     for (const t of warnings.filter((x) => x.limit)) lines.push(`${upper(onDay(t.date, today))}, ${limitSentence(t.limit)}`);
-    lines.push(`What is your plan for ${warnings.length > 1 ? 'those days' : 'that day'}?`);
+    lines.push(`What is your plan for ${warnings.length > 1 || together ? 'those days' : 'that day'}?`);
   }
   if (watches.length) lines.push(`A storm watch is also out for ${days(watches)}.`, 'What is the plan if I cannot travel?');
   const open = d.trips.filter((t) => !t.treated).length; // sessions that can still be missed
   return open ? finish(open > 1) : close();
+}
+
+/** A message for the person who drives: days, times and the alert. It does not name the treatment. */
+export function driverMessage(d) {
+  const today = todayOf(d);
+  const asking = ['ASK_NOW', 'ASK_TODAY', 'MORNING'].includes(d.state);
+  // After the clinic's answer, a usual trip on the same day as a moved one is listed too.
+  const said = new Set(d.clinicAnswers.map((t) => t.date));
+  const trips = (asking ? d.trips : [...d.clinicAnswers, ...d.allTrips.filter((t) => !t.settled && said.has(t.date))])
+    .filter((t) => !t.treated).sort((a, b) => (`${a.date}${a.leave ?? ''}` < `${b.date}${b.leave ?? ''}` ? -1 : 1));
+  if (!trips.length || !(asking || d.state === 'CLINIC_SAID')) return null;
+  const lines = trips.map((t) => {
+    const day = upper(dayWord(t.date, today));
+    if (t.off) return `${day}: no trip.`;
+    const clock = (iso) => { const w = wallClock(toMs(iso), d.timeZone); return w.date === t.date ? sayTime(w.time) : null; };
+    const from = t.alertStart && clock(t.alertStart); const to = t.alertEnd && clock(t.alertEnd);
+    const alert = t.alert && t.level !== 'none' ? ` ${t.alert}${from ? ` from ${from}` : ''}${to ? ` until ${to}` : ''}${!from && !to ? ' all day' : ''}.` : '';
+    return `${day}: leave at ${sayTime(t.leave)}, be there at ${sayTime(t.appointment)}, home at ${sayTime(t.home)}.${alert}`;
+  });
+  return [...lines, asking ? 'I am asking the clinic what to do. Please keep these times open.' : 'This is what the clinic said. Alerts can change: weather.gov'].join('\n');
 }
 
 // ---------- calendar reminder (.ics) ----------
@@ -200,7 +235,8 @@ function timeZoneBlock(timeZone, year) {
 }
 
 /**
- * One repeating reminder on desk days, one hour before the desk closes, until the last treatment.
+ * One repeating reminder, one hour before the desk closes, on desk days and on the day before a session
+ * (a Sunday, or a holiday), until the last treatment.
  * The title says nothing about treatment, because calendars are often shared.
  * Returns the text of an .ics file, or null if no reminder is left before the last treatment.
  */
@@ -209,13 +245,18 @@ export function buildReminder({ plan, timeZone, now, url = '' }) {
   const [h, m] = plan.desk.close.split(':').map(Number);
   const minutes = Math.max(0, h * 60 + m - SETTINGS.reminderBeforeCloseMinutes);
   const time = `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`;
-  const days = plan.desk.days ?? ['mon', 'tue', 'wed', 'thu', 'fri'];
+  const desk = plan.desk.days ?? ['mon', 'tue', 'wed', 'thu', 'fri'];
   const closed = plan.closedDays ?? [];
+  const before = (key) => dayKey(addDays({ mon: '2027-01-04', tue: '2027-01-05', wed: '2027-01-06', thu: '2027-01-07', fri: '2027-01-08' }[key], -1));
+  // Clinic days, and the day before every treatment day: for a Monday session that is Sunday.
+  const treated = (d) => plan.treatmentDays.includes(dayKey(d)) && !closed.includes(d);
+  const needed = (d) => (desk.includes(dayKey(d)) && !closed.includes(d)) || treated(addDays(d, 1));
+  const days = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].filter((k) => desk.includes(k) || plan.treatmentDays.some((t) => before(t) === k));
   let date = wallClock(ms, timeZone).date;
-  for (let i = 0; i < 60 && !(days.includes(dayKey(date)) && !closed.includes(date) && zonedToMs(date, time, timeZone) > ms); i++) date = addDays(date, 1);
+  for (let i = 0; i < 60 && !(needed(date) && zonedToMs(date, time, timeZone) > ms); i++) date = addDays(date, 1);
   if (plan.lastTreatment && date > plan.lastTreatment) return null;
   const until = plan.lastTreatment ? `;UNTIL=${stampUtc(zonedToMs(plan.lastTreatment, '23:59', timeZone))}` : '';
-  const skip = closed.filter((c) => c > date && days.includes(dayKey(c)) && (!plan.lastTreatment || c <= plan.lastTreatment)).sort();
+  const skip = [...new Set(closed.flatMap((c) => [addDays(c, -1), c]))].filter((c) => c > date && days.includes(dayKey(c)) && !needed(c) && (!plan.lastTreatment || c <= plan.lastTreatment)).sort();
   const lines = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ask Ahead//Weekday check//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     ...timeZoneBlock(timeZone, Number(date.slice(0, 4)) - 1),
@@ -224,7 +265,7 @@ export function buildReminder({ plan, timeZone, now, url = '' }) {
     `RRULE:FREQ=WEEKLY;BYDAY=${days.map((d) => d.slice(0, 2).toUpperCase()).join(',')}${until}`,
     ...skip.map((c) => `EXDATE;TZID=${timeZone}:${stampLocal(c, time)}`),
     `SUMMARY:${escapeText('Ask Ahead: check your next trips')}`,
-    `DESCRIPTION:${escapeText(`Open the page and check the storm alerts. The desk closes at ${sayTime(plan.desk.close)}.${url ? `\n${url}` : ''}`)}`,
+    `DESCRIPTION:${escapeText(`Open the page and check the storm alerts. On clinic days the desk closes at ${sayTime(plan.desk.close)}.${url ? `\n${url}` : ''}`)}`,
     ...(url ? [`URL:${url}`] : []),
     'TRANSP:TRANSPARENT', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0S', `DESCRIPTION:${escapeText('Ask Ahead: check your next trips')}`, 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR',

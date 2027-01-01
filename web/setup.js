@@ -43,8 +43,8 @@ export function setupScreen({ plan, timeZone, onSave, onErase }) {
 
   const times = h('div');
   const drawTimes = () => times.replaceChildren(...(v.each
-    ? DAYS.filter(([d]) => v.days.has(d)).map(([d]) => h('fieldset', {}, h('legend', {}, FULL[d]), h('div', { class: 'three' }, time('I leave home', v.trips[d], 'leave'), time('Session', v.trips[d], 'appointment'), time('I am back home', v.trips[d], 'home'))))
-    : [h('div', { class: 'three' }, time('I leave home', v.same, 'leave'), time('Session', v.same, 'appointment'), time('I am back home', v.same, 'home'))]));
+    ? DAYS.filter(([d]) => v.days.has(d)).map(([d]) => h('fieldset', {}, h('legend', {}, FULL[d]), h('div', { class: 'three' }, time('I leave home', v.trips[d], 'leave'), time('Appointment', v.trips[d], 'appointment'), time('I am back home', v.trips[d], 'home'))))
+    : [h('div', { class: 'three' }, time('I leave home', v.same, 'leave'), time('Appointment', v.same, 'appointment'), time('I am back home', v.same, 'home'))]));
   drawTimes();
 
   const closed = h('ul', { class: 'closed' });
@@ -54,14 +54,14 @@ export function setupScreen({ plan, timeZone, onSave, onErase }) {
 
   const problem = h('div', { class: 'problem', role: 'alert' });
   const form = h('form', { class: 'setup', novalidate: true },
-    h('h1', {}, plan ? 'My plan' : 'Your trips, once'),
-    h('p', {}, 'About two minutes, best done at home. Your treatment times stay on this device.'),
+    h('h1', {}, plan ? 'My plan' : 'Set up your trips'),
+    h('p', {}, 'Once, in about two minutes. Your treatment times stay on this device.'),
 
-    h('section', {}, h('h2', {}, 'Where'),
+    h('section', {}, h('h2', {}, h('span', { class: 'n' }, '1'), 'Where'),
       h('div', { class: 'two' }, zip('Home ZIP code', 'home'), zip('Clinic ZIP code', 'clinic')),
       h('p', { class: 'small' }, 'The ZIP code goes to Open-Meteo to find the town. The town’s rough position goes to the National Weather Service. Nothing else is sent.')),
 
-    h('section', {}, h('h2', {}, 'When'),
+    h('section', {}, h('h2', {}, h('span', { class: 'n' }, '2'), 'When'),
       h('fieldset', {}, h('legend', {}, 'Radiation days'), h('div', { class: 'choices days' }, DAYS.map(([d, label]) => h('label', { class: 'choice' },
         h('input', { type: 'checkbox', checked: v.days.has(d), onchange: (e) => { if (e.target.checked) v.days.add(d); else v.days.delete(d); drawTimes(); } }), h('span', {}, label))))),
       times,
@@ -69,18 +69,19 @@ export function setupScreen({ plan, timeZone, onSave, onErase }) {
         v.each = e.target.checked;
         if (v.each) for (const [d] of DAYS) v.trips[d] = { ...v.same };
         drawTimes();
-      } }), 'My times differ from day to day'),
-      field('Last radiation day', h('input', { type: 'date', value: v.lastTreatment, oninput: (e) => { v.lastTreatment = e.target.value; } }), 'If you know it. After this day there are no more checks.')),
+      } }), 'My times differ from day to day')),
 
-    h('section', {}, h('h2', {}, 'Your clinic'),
+    h('section', {}, h('h2', {}, h('span', { class: 'n' }, '3'), 'Your clinic'),
       h('div', { class: 'two' }, time('Desk opens', v.desk, 'open'), time('Desk closes', v.desk, 'close')),
       field('Desk phone', h('input', { type: 'tel', value: v.deskPhone, oninput: (e) => { v.deskPhone = e.target.value.trim(); } })),
-      field('After-hours phone', h('input', { type: 'tel', value: v.afterHoursPhone, oninput: (e) => { v.afterHoursPhone = e.target.value.trim(); } }), 'If your clinic gave you one.'),
-      h('div', { class: 'field' }, h('span', {}, 'Days when the clinic is closed'), h('small', {}, 'I have put in the big holidays of the next four months. Change them if your clinic is open.'),
-        h('div', { class: 'add' }, h('label', { class: 'hide', for: 'closed-date' }, 'A day when the clinic is closed'), Object.assign(closedInput, { id: 'closed-date' }), h('button', { type: 'button', class: 'button', onclick: () => { const d = closedInput.value; if (d && !v.closed.includes(d)) { v.closed.push(d); drawClosed(); closedInput.value = ''; } } }, 'Add')), closed),
-      h('fieldset', {}, h('legend', {}, 'Is your radiation once a day, with no rule about the exact hour?'),
+      h('fieldset', {}, h('legend', {}, 'Is your radiation once a day, and can the time of day change?'),
         h('div', { class: 'choices' }, [[true, 'Yes'], [false, 'No, or not sure']].map(([x, label]) => h('label', { class: 'choice' }, h('input', { type: 'radio', name: 'once', checked: v.onceDaily === x, onchange: () => { v.onceDaily = x; } }), h('span', {}, label)))),
         h('p', { class: 'small' }, 'Some treatments are twice a day, or need an exact hour or preparation. Then Ask Ahead never asks for another time. It only asks what the plan is.'))),
+    h('details', { class: 'optional' }, h('summary', {}, 'Optional: last day, after-hours number, closed days'),
+      field('Last radiation day', h('input', { type: 'date', value: v.lastTreatment, oninput: (e) => { v.lastTreatment = e.target.value; } }), 'If you know it. After this day there are no more checks.'),
+      field('After-hours phone', h('input', { type: 'tel', value: v.afterHoursPhone, oninput: (e) => { v.afterHoursPhone = e.target.value.trim(); } }), 'If your clinic gave you one.'),
+      h('div', { class: 'field' }, h('span', {}, 'Days when the clinic is closed'), h('small', {}, 'Major holidays in the next four months are already added.'),
+        h('div', { class: 'add' }, h('label', { class: 'hide', for: 'closed-date' }, 'A day when the clinic is closed'), Object.assign(closedInput, { id: 'closed-date' }), h('button', { type: 'button', class: 'button', onclick: () => { const d = closedInput.value; if (d && !v.closed.includes(d)) { v.closed.push(d); drawClosed(); closedInput.value = ''; } } }, 'Add')), closed)),
     problem,
     h('button', { class: 'button main', type: 'submit' }, plan ? 'Save and check' : 'Check my trips'),
     plan ? h('button', { class: 'plain', type: 'button', onclick: () => { if (confirm('Erase your plan and the clinic’s answers from this device?')) onErase(); } }, 'Erase everything from this device') : null);
@@ -96,10 +97,10 @@ export function setupScreen({ plan, timeZone, onSave, onErase }) {
     };
     const zone = v.clinic?.timeZone ?? v.timeZone;
     const bad = [];
-    if (!v.home) bad.push('Put in the ZIP code of your home.');
-    if (!v.clinic) bad.push('Put in the ZIP code of your clinic.');
+    if (!v.home) bad.push('Enter your home ZIP code.');
+    if (!v.clinic) bad.push('Enter your clinic’s ZIP code.');
     if (v.clinic) bad.push(...sayDays(planProblems(made, zone), v.each));
-    if (v.onceDaily === null) bad.push('Answer the last question: once a day, or not.');
+    if (v.onceDaily === null) bad.push('Answer the question about once a day.');
     problem.replaceChildren(...bad.map((b) => h('p', {}, b)));
     if (!bad.length) onSave({ plan: made, timeZone: zone });
   });
@@ -121,5 +122,5 @@ export function usualHolidays(now = new Date()) {
 function sayDays(problems, each) {
   if (each) return problems.map((p) => p.replace(/for (mon|tue|wed|thu|fri)\b/, (_, d) => `for ${FULL[d]}`));
   return [...new Set(problems.map((p) => p.replace(/ for (mon|tue|wed|thu|fri)\b/, '')))]
-    .map((p) => (p.includes('not in order') ? 'The times are not in order: leave home, session, back home.' : p));
+    .map((p) => (p.includes('not in order') ? 'The times are not in order: leave home, appointment, back home.' : p));
 }

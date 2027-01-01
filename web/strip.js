@@ -33,16 +33,17 @@ export function stripModel({ decision, events, now, timeZone, rows = 5 }) {
       });
     }
     const shown = spans.filter((s) => s.to > s.from).sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
-    const trip = trips.find((t) => t.date === date) ?? null;
-    return { date, name: dayName(date), today: date === today, trip, spans: shown };
+    const here = trips.filter((t) => t.date === date).sort((a, b) => !!a.off - !!b.off); // a moved session can share a day with the usual one
+    return { date, name: dayName(date), today: date === today, trip: here[0] ?? null, second: here[1] && !here[1].off ? here[1] : null, spans: shown };
   });
   return { from, to, days };
 }
 
 /** One sentence per day, for people who do not see the picture. */
 export function daySentence(day) {
+  const say = (t) => `trip from ${sayTime(t.leave)} to ${sayTime(t.home)}, session at ${sayTime(t.appointment)}`;
   const t = day.trip;
-  const trip = !t ? 'no trip' : t.off ? 'the clinic said no session' : `trip from ${sayTime(t.leave)} to ${sayTime(t.home)}, session at ${sayTime(t.appointment)}`;
+  const trip = !t ? 'no trip' : t.off ? 'the clinic said no session' : say(t) + (day.second ? `, and ${say(day.second)}` : '');
   const alerts = day.spans.map((s) => `${s.name}${s.starts ? ` from ${s.starts}` : ''}${s.ends ? ` until ${s.ends}` : ''}${!s.starts && !s.ends ? ' all day' : ''}`);
   return `${day.name}: ${trip}. ${alerts.length ? `${alerts.join('. ')}.` : 'No winter storm alert.'}`;
 }
@@ -61,11 +62,11 @@ export function makeStrip() {
     rows = m.days.map((d) => {
       const storms = [0, 1, 2].map(() => h('div', { class: 'storm gone' }, h('b')));
       const grid = ticks.map((t) => h('i', { class: 'tick', style: { left: pct(m, t) } }));
-      const trip = h('div', { class: 'trip' }, h('i', { class: 'mark' }));
+      const bars = [0, 1].map(() => h('div', { class: 'trip' }, h('i', { class: 'mark' })));
       const note = h('span', { class: 'row-note' });
-      const track = h('div', { class: 'track' }, grid, storms, trip, note);
+      const track = h('div', { class: 'track' }, grid, storms, bars, note);
       const name = h('b'); const time = h('span');
-      return { el: h('div', { class: 'row', role: 'img' }, h('div', { class: 'day' }, name, time), track), name, time, storms, trip, note, date: d.date };
+      return { el: h('div', { class: 'row', role: 'img' }, h('div', { class: 'day' }, name, time), track), name, time, storms, bars, note, date: d.date };
     });
     el.replaceChildren(scale, ...rows.map((r) => r.el));
   }
@@ -77,7 +78,7 @@ export function makeStrip() {
       const r = rows[i];
       r.el.setAttribute('aria-label', daySentence(d));
       r.name.textContent = d.today ? 'Today' : d.name.slice(0, 3);
-      r.time.textContent = d.trip && !d.trip.off ? sayTime(d.trip.appointment).replace(' ', '\u00a0') : '';
+      r.time.textContent = d.trip && !d.trip.off ? [d.trip, d.second].filter(Boolean).map((t) => sayTime(t.appointment).replace(' ', '\u00a0')).join(', ') : '';
       r.storms.forEach((s, j) => {
         const x = d.spans[d.spans.length - 1 - j]; // slot 0 keeps the most serious alert, so it can move
         s.classList.toggle('gone', !x);
@@ -89,16 +90,17 @@ export function makeStrip() {
         s.classList.toggle('at-end', (!x.starts && !!x.ends) || (x.to - x.from) / (m.to - m.from) < 0.36);
         s.firstChild.textContent = j === 0 ? (x.starts ? `from ${x.starts}` : x.ends ? `until ${x.ends}` : '') : '';
       });
-      const t = d.trip && !d.trip.off ? d.trip : null;
-      r.trip.hidden = !t;
       r.note.textContent = d.trip?.off ? 'No session' : '';
-      r.trip.classList.toggle('settled', !!d.trip?.settled);
-      if (t) {
+      [d.trip, d.second].forEach((t, j) => {
+        const bar = r.bars[j];
+        bar.hidden = !t || !!t.off;
+        if (bar.hidden) return;
+        bar.classList.toggle('settled', !!t.settled);
         const [a, b, c] = [t.leave, t.home, t.appointment].map(minutesOf);
-        r.trip.style.left = pct(m, a);
-        r.trip.style.width = `${((b - a) / (m.to - m.from)) * 100}%`;
-        r.trip.firstChild.style.left = `${((c - a) / (b - a)) * 100}%`;
-      }
+        bar.style.left = pct(m, a);
+        bar.style.width = `${((b - a) / (m.to - m.from)) * 100}%`;
+        bar.firstChild.style.left = `${((c - a) / (b - a)) * 100}%`;
+      });
     });
   }
   return { el, update };

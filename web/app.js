@@ -5,7 +5,7 @@ import { makeStrip, stripLegend, stripModel } from './strip.js';
 import { setupScreen } from './setup.js';
 import { toMs, wallClock, zonedToMs, addDays, dayKey, dayName, sayTime, MINUTE } from './core/time.js';
 import { decide, recordAnswer, SETTINGS } from './core/rules.js';
-import { answerText, buildScript, buildReminder, FOOTER } from './core/script.js';
+import { answerText, buildScript, buildReminder, driverMessage, FOOTER } from './core/script.js';
 import { checkPoints, replayDataState, FALLBACK_PAGE } from './core/live.js';
 import { buildLedger, known } from './core/vtec.js';
 
@@ -55,6 +55,7 @@ async function startReplay(id, stop) {
 
 let failed = null; // why the last live check failed
 let busy = false;
+let notice = ''; // one line about what the last change did
 
 function situation() {
   if (replay) {
@@ -81,8 +82,9 @@ async function check() {
 
 function keepAnswers(list) {
   const store = replay ?? saved;
-  const dates = new Set(list.map((a) => a.date));
-  store.answers = [...store.answers.filter((a) => !dates.has(a.date)), ...list];
+  // "No answer yet" never removes what the clinic said before.
+  const replaced = (old) => list.some((a) => a.date === old.date && (a.type !== 'NO_ANSWER' || old.type === 'NO_ANSWER'));
+  store.answers = [...store.answers.filter((a) => !replaced(a)), ...list];
   if (!replay) save();
 }
 
@@ -120,16 +122,19 @@ let hero = null;
 function welcome(_, moved) {
   if (!moved) return;
   const strip = makeStrip();
-  const caption = h('p', { class: 'hero-caption', 'aria-live': 'off' }, 'Minneapolis, 20 February 2023, 2:08 pm');
+  const time = h('b'); const line = h('span');
+  const again = h('button', { class: 'plain', type: 'button', onclick: () => play() }, 'Play it again');
+  let play = () => {};
   main.replaceChildren(
     h('div', { class: 'welcome' },
-      h('h1', {}, 'A storm is coming on a radiation day. Who do you ask, and when?'),
-      h('p', {}, 'Ask Ahead compares official US storm alerts with your next trips to radiation. If they meet, it gives you the words to ask your clinic while someone can still answer.'),
-      h('div', { class: 'hero', 'aria-hidden': 'true' }, caption, strip.el, stripLegend(['watch', 'warning'])),
-      h('div', { class: 'stack' },
-        h('a', { class: 'button main', href: '#/plan' }, 'Put in my trips'),
-        h('a', { class: 'button', href: '?replay=minneapolis&stop=1#/' }, 'Show me with a real storm')),
-      h('p', { class: 'small' }, 'For adults who have radiation once a day, and for the people who travel with them. Free, no account. Live alerts cover the United States only.')));
+      h('div', { class: 'pitch' },
+        h('h1', {}, 'A storm is coming on a radiation day. Who do you ask, and when?'),
+        h('p', {}, 'Ask Ahead compares official US storm alerts with your next radiation appointments. If a storm overlaps a trip, it gives you the words to ask your clinic while someone can still answer.'),
+        h('div', { class: 'stack' },
+          h('a', { class: 'button main', href: '?replay=minneapolis&stop=1#/' }, 'See it in a real storm'),
+          h('a', { class: 'button', href: '#/plan' }, 'Set up my trips'))),
+      h('div', { class: 'hero' }, h('p', { class: 'hero-caption' }, h('span', { class: 'small' }, 'Minneapolis, February 20, 2023'), time, line), h('div', { 'aria-hidden': 'true' }, strip.el, stripLegend(['watch', 'warning'])), again),
+      h('p', { class: 'small fine' }, 'For adults who have radiation once a day, and for the people who travel with them. Free, no account. Live alerts cover the United States only.')));
   clearTimeout(hero);
   fetch(REPLAYS.minneapolis.file).then((x) => x.json()).then((data) => {
     const ledger = buildLedger(data.bulletins);
@@ -138,12 +143,13 @@ function welcome(_, moved) {
       const decision = decide({ now, timeZone: data.timeZone, plan: data.plan, events, dataState: replayDataState(data, now) });
       // Monday's trip is under way: leave it out, so that both pictures have the same days.
       strip.update(stripModel({ decision: { ...decision, allTrips: decision.allTrips.filter((t) => !t.today) }, events, now, timeZone: data.timeZone, rows: 4 }));
-      const w = wallClock(now, data.timeZone);
-      caption.textContent = `${data.title.split(',')[0]}, 20 February 2023, ${sayTime(w.time)}`;
+      time.textContent = sayTime(wallClock(now, data.timeZone).time);
+      line.textContent = i === 1 ? 'The storm starts on Tuesday at 6 pm, after the trip home.' : 'It moved up three hours. Now it meets the trip home.';
+      line.parentElement.dataset.look = i === 1 ? 'watch' : 'warning';
     };
-    at(1);
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (still) at(2); else hero = setTimeout(() => at(2), 2200);
+    play = () => { clearTimeout(hero); at(1); hero = setTimeout(() => at(2), still ? 4000 : 3200); };
+    play();
   }).catch(() => {});
 }
 
@@ -164,8 +170,9 @@ function answer(s, moved) {
     screen.strips.append(strip.el, screen.legend);
     main.replaceChildren(screen.panel, screen.strips, screen.rest);
   }
-  const text = answerText(d);
-  const [look, word] = LOOK[d.state];
+  const first = busy && d.state === 'UNKNOWN' && d.reason !== 'PLAN'; // the first answer is still on its way
+  const text = first ? { headline: 'Checking the alerts for your trips…', detail: 'This takes a few seconds.' } : answerText(d);
+  const [look, word] = first ? ['none', 'Checking'] : d.state === 'NOTHING' && d.nearby ? ['nearby', 'Alert nearby'] : LOOK[d.state];
   screen.panel.dataset.look = look;
   const act = {
     ASK: () => go('#/ask'), SHOW_PLAN: () => go('#/ask'), FIX_PLAN: () => go('#/plan'), CHECK_AGAIN: check, TRY_AGAIN: check,
@@ -174,10 +181,11 @@ function answer(s, moved) {
   screen.panel.replaceChildren(...[
     h('p', { class: 'state' }, icon(look), word, h('span', { class: 'checked' }, busy ? 'Checking…' : d.data.checkedAt ? `${d.state === 'UNKNOWN' ? 'Last check' : 'Checked'} ${nice(when(d.data.checkedAt, s))}` : '')),
     h('h1', { 'aria-live': 'polite' }, d.state === 'CLINIC_SAID' ? 'Your clinic’s plan' : nice(text.headline)),
-    d.state === 'CLINIC_SAID' ? h('ul', { class: 'said' }, d.clinicAnswers.map((t) => saidLine(t))) : null,
+    d.state === 'CLINIC_SAID' ? saidList(d) : null,
     h('p', { class: 'detail' }, nice(text.detail)),
-    idle ? null : h('button', { class: 'button main', type: 'button', onclick: act, disabled: busy }, BUTTONS[text.button]),
-    d.state === 'UNKNOWN' && d.reason !== 'PLAN' ? h('div', { class: 'stack' },
+    idle || first ? null : h('button', { class: text.button === 'SHOW_PLAN' ? 'button' : 'button main', type: 'button', onclick: act, disabled: busy }, BUTTONS[text.button]),
+    d.state === 'CLINIC_SAID' ? driver(d) : null,
+    d.state === 'UNKNOWN' && d.reason !== 'PLAN' && !first ? h('div', { class: 'stack' },
       h('a', { class: 'button', href: FALLBACK_PAGE }, 'Open weather.gov'),
       h('a', { class: 'button', href: '#/ask' }, 'Show me what to say anyway')) : null,
   ].filter(Boolean));
@@ -186,15 +194,19 @@ function answer(s, moved) {
   if (canDraw) {
     const m = stripModel({ decision: d, events: s.events, now: s.now, timeZone: s.timeZone });
     screen.strip.update(m);
+    screen.strips.classList.toggle('stale', busy);
     const levels = ['warning', 'watch', 'advisory'].filter((l) => m.days.some((x) => x.spans.some((p) => p.level === l)));
     screen.legend.replaceChildren(stripLegend(levels));
   }
-  screen.rest.replaceChildren(...[lastKnown(s), quote(d.quote), others(d), reminder(s)].filter(Boolean));
+  screen.rest.replaceChildren(...[notice ? h('p', { class: 'card small', role: 'status' }, notice) : null, first ? null : keptPlan(d), first ? null : lastKnown(s), quote(d.quote), others(d), reminder(s)].filter(Boolean));
 }
 
+const saidList = (d) => h('ul', { class: 'said' }, [...d.clinicAnswers].sort((a, b) => (a.sessionDate < b.sessionDate ? -1 : 1)).map((t) => saidLine(t)));
 function saidLine(t) {
   const inside = { warning: 'during the warning', watch: 'during the watch' }[t.level];
-  return h('li', {}, h('b', {}, `${t.today ? 'Today' : t.day}: `), t.off ? 'no session' : nice(sayTime(t.appointment)), !t.off && inside ? h('span', {}, `, ${inside}`) : null);
+  const other = !t.off && t.date !== t.sessionDate; // moved to another day
+  const day = t.today ? 'Today' : t.day;
+  return h('li', {}, h('b', {}, `${other ? dayName(t.sessionDate) : day}: `), t.off ? 'no session' : nice(`${other ? `moved to ${t.today ? 'today' : t.day}, ` : ''}${sayTime(t.appointment)}`), !t.off && inside ? h('span', {}, `, ${inside}`) : null);
 }
 
 /** '2:10 pm', or 'Monday 2:10 pm' when it was not today. */
@@ -203,11 +215,29 @@ function when(iso, s) {
   return `${a.date === b.date ? '' : `${dayName(a.date)} `}${sayTime(a.time)}`;
 }
 
+/** When the check fails, what the clinic said is still true, and still needed. */
+function keptPlan(d) {
+  if (d.state !== 'UNKNOWN' || !d.clinicAnswers.length) return null;
+  return h('section', { class: 'card kept' }, h('h2', {}, 'Your clinic’s plan'), saidList(d), h('p', { class: 'small' }, 'Saved on this phone. Follow what your clinic told you.'));
+}
+
+/** For the person who drives. Opens the phone's own share sheet, or copies the text. */
+function driver(d) {
+  const text = driverMessage(d);
+  if (!text) return null;
+  const note = h('p', { class: 'small', role: 'status' });
+  return h('div', {}, h('button', { class: 'button', type: 'button', onclick: async () => {
+    try {
+      if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); note.textContent = 'Copied. Paste it into a message.'; }
+    } catch (e) { if (e.name !== 'AbortError') note.textContent = text; }
+  } }, 'Tell my driver'), note);
+}
+
 function lastKnown(s) {
   const k = s.decision.lastKnown;
   if (!k) return null;
   const old = answerText({ ...s.decision, ...k, reason: null });
-  return h('section', { class: 'card old' }, h('h2', {}, `What I saw ${when(k.checkedAt, s)}`), h('p', {}, nice(old.headline)), h('p', { class: 'small' }, 'This may have changed since then.'));
+  return h('section', { class: 'card old' }, h('h2', {}, `Last alert seen, ${nice(when(k.checkedAt, s))}`), h('p', {}, nice(old.headline)), h('p', { class: 'small' }, 'This may have changed since then.'));
 }
 
 function quote(q) {
@@ -231,7 +261,7 @@ function reminder(s) {
   const time = wallClock(zonedToMs('2027-01-04', s.plan.desk.close, s.timeZone) - SETTINGS.reminderBeforeCloseMinutes * MINUTE, s.timeZone).time;
   return h('section', { class: 'card' },
     h('h2', {}, 'This page cannot wake your phone'),
-    h('p', {}, nice(`Your calendar can. Add one reminder for every clinic day at ${sayTime(time)}, an hour before the desk closes.`)),
+    h('p', {}, nice(`Your calendar can. Add a reminder at ${sayTime(time)} for every clinic day, and for Sunday if you have a session on Monday.`)),
     h('button', { class: 'button', type: 'button', onclick: () => download('ask-ahead-reminder.ics', text) }, 'Add it to my calendar'));
 }
 
@@ -248,7 +278,9 @@ function ask(s, moved) {
   const d = s.decision;
   const words = buildScript(d);
   const { desk } = d;
-  const sessions = (d.trips.length ? d.trips : d.allTrips).filter((t) => t.sessionDate && !t.treated);
+  // Days with something to ask, and days with an answer, so that a mistake can be corrected.
+  const known = new Map([...(d.trips.length || d.clinicAnswers.length ? [] : d.allTrips), ...d.clinicAnswers, ...d.trips].map((t) => [t.sessionDate, t]));
+  const sessions = [...known.values()].filter((t) => !t.treated).sort((a, b) => (a.sessionDate < b.sessionDate ? -1 : 1));
   const today = d.allTrips.find((t) => t.today && t.phase === 'ahead');
   const parts = [];
   if (words) {
@@ -267,8 +299,8 @@ function ask(s, moved) {
           class: 'button', type: 'button', onclick: async () => {
             try { await navigator.clipboard.writeText(words.message); message.textContent = 'Copied. Paste it into the patient portal or a message.'; } catch { message.textContent = `Copying is blocked here. The message: ${words.message}`; }
           },
-        }, 'Copy it as a message'), message),
-      h('p', { class: 'small' }, 'Your clinic may say no, or may already have a plan. Their plan wins.'));
+        }, 'Copy it as a message'), message, driver(d)),
+      h('p', { class: 'small' }, 'Your clinic may say no, or may already have a plan. Follow their plan.'), keptPlan(d));
   } else parts.push(h('h1', {}, 'Your clinic’s plan'));
   if (sessions.length && d.reason !== 'PLAN') parts.push(answerForm(s, sessions));
   main.replaceChildren(h('div', { class: 'ask' }, ...parts));
@@ -285,20 +317,23 @@ function callButton(phone, label, first) {
 const CHOICES = [['KEEP', 'Keep my time'], ['MOVED', 'New time'], ['OFF', 'No session'], ['NO_ANSWER', 'No answer yet']];
 
 function answerForm(s, sessions) {
-  const rows = sessions.map((t) => ({ t, ...savedChoice(s, t) }));
+  const must = new Set(s.decision.trips.map((t) => t.sessionDate));
+  const rows = sessions.map((t) => { const was = savedChoice(s, t); return { t, was, ...was }; });
+  const changed = (r) => must.has(r.t.sessionDate) || ['type', 'time', 'date'].some((k) => r[k] !== r.was[k]);
   const button = h('button', { class: 'button main', type: 'submit' }, 'Save what they said');
   const problem = h('p', { class: 'problem', role: 'alert' });
   const form = h('form', { class: 'answers', novalidate: true },
     h('h2', {}, 'What did the clinic say?'),
-    h('p', {}, 'If they have already called you, put it in here. Ask Ahead will follow their plan and check the new time.'),
+    h('p', {}, 'Already heard from them? Enter it here. Ask Ahead will follow their plan and check the new time.'),
     rows.map((row, i) => dayChoice(row, i, s)), problem, button);
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const bad = rows.find((r) => r.type === 'MOVED' && !r.time);
     const chosen = rows.filter((r) => r.type);
-    problem.textContent = bad ? `Put in the new time for ${bad.t.day}.` : chosen.length ? '' : 'Choose an answer for at least one day.';
+    problem.textContent = bad ? `Enter the new time for ${dayName(bad.t.sessionDate)}.` : chosen.length ? '' : 'Choose an answer for at least one day.';
     if (problem.textContent) return;
-    keepAnswers(chosen.map((r) => recordAnswer({
+    notice = '';
+    keepAnswers(chosen.filter(changed).map((r) => recordAnswer({
       date: r.t.sessionDate, type: r.type, trip: r.type === 'MOVED' ? movedTrip(s, r) : null, plan: s.plan, events: s.events, now: s.now, timeZone: s.timeZone, answers: s.answers,
     })));
     go('#/');
@@ -339,12 +374,13 @@ function dayChoice(row, i, s) {
     if (more.hidden || more.childElementCount) return tell();
     more.append(
       h('label', {}, 'Day', h('select', { onchange: (e) => { row.date = e.target.value; tell(); } }, days.map((d) => h('option', { value: d, selected: d === row.date }, dayName(d) + (d === days[0] ? ', today' : ` ${Number(d.slice(8))}`))))),
-      h('label', {}, 'Session at', h('input', { type: 'time', value: row.time, oninput: (e) => { row.time = e.target.value; tell(); } })), result);
+      h('label', {}, 'Appointment time', h('input', { type: 'time', value: row.time, oninput: (e) => { row.time = e.target.value; tell(); } })), result);
     return tell();
   };
   drawMore();
-  const today = t.today ? 'Today' : t.day;
-  return h('fieldset', {}, h('legend', {}, t.off ? today : `${today}, ${sayTime(t.appointment)}`),
+  const date = t.sessionDate;
+  const name = date === wallClock(s.now, s.timeZone).date ? 'Today' : dayName(date);
+  return h('fieldset', {}, h('legend', {}, `${name}, ${sayTime(s.plan.trips[dayKey(date)].appointment)}`),
     h('div', { class: 'choices' }, CHOICES.map(([type, label]) => h('label', { class: 'choice' },
       h('input', { type: 'radio', name: `day-${i}`, value: type, checked: row.type === type, onchange: () => { row.type = type; drawMore(); } }), h('span', {}, label)))), more);
 }
@@ -357,7 +393,11 @@ function planScreen() {
     onSave: ({ plan, timeZone }) => {
       const moved = JSON.stringify([saved.plan?.home, saved.plan?.clinic]) !== JSON.stringify([plan.home, plan.clinic]);
       if (moved) { saved.events = []; saved.fetchedAt = null; failed = null; }
-      saved.plan = plan; saved.timeZone = timeZone; saved.answers = []; save();
+      // What the clinic said stays, except for days whose usual times have changed.
+      const same = (a) => JSON.stringify(saved.plan?.trips[dayKey(a.date)]) === JSON.stringify(plan.trips[dayKey(a.date)]) && !plan.closedDays.includes(a.date);
+      const gone = saved.answers.filter((a) => !same(a) && a.date >= wallClock(Date.now(), timeZone).date).map((a) => dayName(a.date));
+      notice = gone.length ? `The times of your plan have changed, so what the clinic said about ${[...new Set(gone)].join(' and ')} was removed.` : '';
+      saved.answers = saved.answers.filter(same); saved.plan = plan; saved.timeZone = timeZone; save();
       go('#/'); check();
     },
     onErase: () => { localStorage.removeItem(KEY); location.href = location.pathname; },
@@ -372,13 +412,17 @@ function drawReplay(s) {
   document.body.classList.toggle('with-replay', !!replay);
   if (!replay) return;
   const info = REPLAYS[replay.id]; const { stops } = replay.data;
-  const say = (iso) => { const w = wallClock(toMs(iso), replay.data.timeZone); return `${dayName(w.date).slice(0, 3)} ${Number(w.date.slice(8))} ${info.when.split(' ')[0].slice(0, 3)}, ${sayTime(w.time)}`; };
+  const say = (iso) => { const w = wallClock(toMs(iso), replay.data.timeZone); return nice(`${dayName(w.date).slice(0, 3)}, ${info.when.slice(0, 3)} ${Number(w.date.slice(8))}, ${sayTime(w.time)}`); };
   const jump = (i) => {
+    const inList = document.activeElement?.closest?.('#replay li'); const inSteps = document.activeElement?.closest?.('.steps');
     replay.stop = i;
     history.replaceState(null, '', `?replay=${replay.id}&stop=${i}#/`);
     shownRoute = route() === 'answer' ? shownRoute : null;
     render();
+    if (inList) el.querySelectorAll('li button')[i].focus();
+    if (inSteps) (el.querySelector(`.steps [data-step="${i > s0 ? 1 : 0}"]:enabled`) ?? el.querySelector('.steps button:enabled')).focus();
   };
+  const s0 = replay.stop;
   const step = (i, label, text) => h('button', { class: 'step', type: 'button', disabled: i < 0 || i >= stops.length, 'aria-label': label, onclick: () => jump(i) }, text);
   const bulletin = lastBulletin(s.now);
   el.replaceChildren(
@@ -389,9 +433,10 @@ function drawReplay(s) {
     h('div', { class: 'more' },
       h('h2', {}, `A real storm: ${info.city}, ${info.when}`),
       h('p', {}, 'The alerts are real. The patient and the clinic are made up. The page knows only what had been published by this minute.'),
+      h('div', { class: 'steps' }, [[replay.stop - 1, '← Earlier', 0], [replay.stop + 1, 'Later →', 1]].map(([i, text, n]) => h('button', { type: 'button', class: 'button', 'data-step': n, disabled: i < 0 || i >= stops.length, onclick: () => jump(i) }, text))),
       h('ol', {}, stops.map((iso, i) => h('li', {}, h('button', { type: 'button', 'aria-current': i === replay.stop ? 'step' : null, onclick: () => jump(i) }, h('b', {}, say(iso)), h('span', {}, info.stops[i]))))),
       bulletin ? h('details', { class: 'raw' }, h('summary', {}, `Newest bulletin at this minute: ${say(bulletin.issued)}`), h('pre', { tabindex: '0' }, bulletin.text)) : null,
-      replay.data.id.startsWith('minneapolis') ? h('p', { class: 'small' }, '20 February 2023 was Presidents’ Day. This made-up clinic is open that day.') : null,
+      replay.data.id.startsWith('minneapolis') ? h('p', { class: 'small' }, 'February 20, 2023 was Presidents’ Day. This made-up clinic is open that day.') : null,
       h('p', {}, Object.entries(REPLAYS).filter(([id]) => id !== replay.id).map(([id, x]) => h('a', { href: `?replay=${id}#/` }, `See another storm: ${x.city}, ${x.when}`)))));
 }
 
@@ -407,6 +452,11 @@ $('footer').textContent = FOOTER;
 const query = new URLSearchParams(location.search);
 if (REPLAYS[query.get('replay')]) await startReplay(query.get('replay'), Number(query.get('stop')) || 0);
 addEventListener('hashchange', render);
+// Back and Forward also bring back the minute of the replay.
+addEventListener('popstate', () => {
+  const stop = Number(new URLSearchParams(location.search).get('stop'));
+  if (replay && stop !== replay.stop && replay.data.stops[stop]) { replay.stop = stop; shownRoute = null; render(); }
+});
 addEventListener('keydown', (e) => {
   if (!replay || e.altKey || e.ctrlKey || e.metaKey || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) return;
   const b = { ArrowLeft: 0, ArrowRight: 1 }[e.key];

@@ -2,17 +2,17 @@
 
 **A storm is coming on a radiation day. Who do you ask, and when?**
 
-External radiation for cancer is usually given on every weekday, for weeks. A winter storm can land on any of those trips. Ask Ahead compares the official storm alerts of the US National Weather Service with the patient's next trips. If they meet, it says so in one sentence and gives the words to ask the clinic while someone at the desk can still answer.
+External radiation for cancer is usually given on every weekday, for weeks. A winter storm can land on any of those trips. Ask Ahead compares the official storm alerts of the US National Weather Service with the patient's next trips. If a storm overlaps a trip, it says so in one sentence and gives the words to ask the clinic while someone at the desk can still answer.
 
 - **Open it:** https://gennadiy0041.github.io/ask-ahead/
-- **See it in a real storm:** [Minneapolis, 20 February 2023, 2:08 pm](https://gennadiy0041.github.io/ask-ahead/?replay=minneapolis&stop=1#/). Press the arrow once.
+- **See it in a real storm:** [Minneapolis, February 20, 2023, 2:08 pm](https://gennadiy0041.github.io/ask-ahead/?replay=minneapolis&stop=1#/). Press “Later” once.
 - **How often it works, and how often it fails:** https://gennadiy0041.github.io/ask-ahead/proof.html
 
 Made for the CodeTheCure Winter Hackathon, category Patient Experience & Support, in January 2027.
 
 ## What happens at 2:09 pm
 
-On Monday, 20 February 2023, a storm watch for Minneapolis started on Tuesday at 6 pm. A patient with a session on Tuesday at 2 pm would be home by then. At 2:09 pm the alert became a warning, and its start moved to 3 pm. Now the trip home was inside it, and the clinic desk was open for two more hours. That is the moment this page is for. It says:
+On Monday, February 20, 2023, a storm watch for Minneapolis started on Tuesday at 6 pm. A patient with a session on Tuesday at 2 pm would be home by then. At 2:09 pm the alert became a warning, and its start moved to 3 pm. Now the trip home was inside it, and the clinic desk was open for two more hours. That is the moment this page is for. It says:
 
 > Hello, I have radiation on Tuesday at 2 pm. A winter storm warning starts at 3 pm, and I need to be home before then. Can you see me earlier that day? The warning also covers Wednesday and Thursday. What is your plan for those days? If I miss one, should it be rescheduled right away, or is a short wait safe?
 
@@ -28,8 +28,9 @@ There is no AI in the page. The decision is a pure function, [`web/core/rules.js
 | Warning, and the trip is today | Call before you leave |
 | Winter storm watch | Ask today |
 | Winter weather advisory | The alert is shown. No call is suggested |
+| A warning or watch that misses every trip | "Alert nearby", with its times. Never "no alert" |
 | No alert | "No winter storm alert right now", and when to look again. Never "safe" |
-| The check failed, or is older than an hour | "I could not check", with a link to weather.gov. An old calm answer is never shown |
+| The check failed, or is older than an hour | "I could not check", with a link to weather.gov and the clinic's saved plan. An old calm answer is never shown |
 | The clinic has answered | The clinic's plan is shown. The page asks again only if the alert gets worse for the agreed trip |
 
 "A warning or a watch means ask" is a choice of this project. It is not a rule of the National Weather Service or of any clinic.
@@ -53,14 +54,17 @@ Made-up sessions at 8, 10, 12, 2 and 4 o'clock on every weekday, November to Mar
 
 | | Sessions | City-days |
 |---|---|---|
-| Inside a warning when leaving home | 127 | 33 |
+| The trip met a warning that was out when leaving home | 127 | 33 |
 | A warning or watch was already out at 4 pm on the clinic day before | 94 | 23 |
 | Missed at that hour | 33 | 10 |
+| of these, already out at 4 pm on the day before, a Sunday or a holiday | 14 | 3 |
 | Known by 6 am on the day itself | 123 | 30 |
 | Times the page said "ask" | 126 | 30 |
 | of these, no warning or advisory in the end | 19 | 10 |
 
-Sessions on one day share one storm, so they are not independent. An alert is not a missed treatment. Nothing here shows that asking early saves a treatment, or that a clinic can move a session.
+Sessions on one day share one storm, so they are not independent. An alert is not a missed treatment. 14 of the 33 misses led to one change: the page and the calendar reminder now also ask for a look on a Sunday or a holiday before a session.
+
+Nothing here shows that asking early saves a treatment, or that a clinic can move a session.
 
 ## Run it
 
@@ -89,7 +93,7 @@ The plan stays in the browser. The ZIP code goes to Open-Meteo to find the town.
 ## Sources
 
 - Alerts: [National Weather Service API](https://www.weather.gov/documentation/services-web-api) and the [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/) archive. Places: [Open-Meteo](https://open-meteo.com/) with GeoNames data.
-- Missed visits in winter, one centre in western New York: [PMC11096828](https://pmc.ncbi.nlm.nih.gov/articles/PMC11096828/).
+- Missed visits in winter, one center in western New York: [PMC11096828](https://pmc.ncbi.nlm.nih.gov/articles/PMC11096828/).
 - What to do after a missed treatment: [American Cancer Society](https://www.cancer.org/cancer/supportive-care/coping-with-cancer-after-a-natural-disaster.html), revised 5 December 2025.
 - Others who work on this: [Snow Day](https://github.com/TheerawitDev/snow-day), [WarmPath](https://github.com/hihoviv/warmpath), [PROACT-RT](https://geiselmed.dartmouth.edu/roas/wp-content/uploads/sites/126/2026/10/PROACT-RT_ASCO_QCS_Poster_Lichter.pptx.pdf).
 - Typeface: [Atkinson Hyperlegible Next and Mono](https://www.brailleinstitute.org/freefont/), made by the Braille Institute for people who see poorly. Open Font License.

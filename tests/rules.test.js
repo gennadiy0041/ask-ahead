@@ -220,7 +220,7 @@ test('next check: before the desk closes, or before leaving home, whichever is f
   const next = (t) => { const n = when(t, []).nextCheck; return [n.date, n.time, n.reason]; };
   assert.deepEqual(next('2023-02-20 09:00'), ['2023-02-20', '12:00', 'BEFORE_YOU_LEAVE']);
   assert.deepEqual(next('2023-02-20 12:00'), ['2023-02-20', '15:30', 'BEFORE_DESK_CLOSES']);
-  assert.deepEqual(next('2023-02-24 15:30'), ['2023-02-27', '12:00', 'BEFORE_YOU_LEAVE']);
+  assert.deepEqual(next('2023-02-24 15:30'), ['2023-02-26', '15:30', 'DAY_BEFORE']); // Friday evening: look on Sunday
 });
 
 test('daylight saving: wall clock times stay right on both change weekends', () => {

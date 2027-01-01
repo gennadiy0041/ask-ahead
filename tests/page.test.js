@@ -25,6 +25,15 @@ test('the same facts are there in words', () => {
   assert.equal(days[4], 'Friday: trip from 1 pm to 3:30 pm, session at 2 pm. No winter storm alert.');
 });
 
+test('a session moved to a day that already has one shows both', () => {
+  const t = (appointment, off) => ({ date: '2023-02-24', leave: '08:00', appointment, home: '16:00', off });
+  const now = local('2023-02-20 14:10');
+  const day = (trips, said = []) => stripModel({ decision: { allTrips: trips, clinicAnswers: said }, events: [], now, timeZone: minneapolis.timeZone }).days.find((d) => d.date === '2023-02-24');
+  const two = day([t('09:00'), t('14:00')]);
+  assert.match(daySentence(two), /session at 9 am, and trip .* session at 2 pm\./);
+  assert.equal(day([t('09:00')], [t('14:00', true)]).trip.appointment, '09:00');
+});
+
 test('a ZIP code is matched only to a place that has it', () => {
   const list = [{ name: 'Elsewhere', country_code: 'US', latitude: 1, longitude: 2, postcodes: ['11111'], timezone: 'America/New_York' },
     { name: 'Buffalo', admin1: 'New York', country_code: 'US', latitude: 42.88645, longitude: -78.87837, postcodes: ['14201'], timezone: 'America/New_York' }];

@@ -1,5 +1,5 @@
 // Keeps the page itself for offline use. Alerts are never kept here: old alerts must not look new.
-const NAME = 'ask-ahead-1';
+const NAME = 'ask-ahead-2';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'dom.js', 'strip.js', 'setup.js', 'places.js', 'icon.svg', 'manifest.webmanifest',
   'core/time.js', 'core/vtec.js', 'core/live.js', 'core/rules.js', 'core/script.js', 'fonts/next.woff2', 'fonts/mono.woff2', 'replay/minneapolis-2023-02.json', 'replay/buffalo-2022-12.json'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(NAME).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));

@@ -17,6 +17,7 @@ export function h(tag, props = {}, ...children) {
 
 const PATHS = {
   warning: ['M12 3 22 21H2Z', 'M12 10v5', 'M12 18v.01'],
+  nearby: ['M12 3 22 21H2Z', 'M12 10v5', 'M12 18v.01'],
   watch: ['M12 3a9 9 0 1 0 .01 0', 'M12 7v5l3.5 2'],
   advisory: ['M4 5h16v11h-9l-5 4v-4H4Z', 'M8 10.5h8'],
   clinic: ['M5 3h14v18H5Z', 'M9 8h6', 'M9 12h6', 'M9 16h3'],

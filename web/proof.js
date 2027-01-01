@@ -13,7 +13,7 @@ const num = (n) => n.toLocaleString('en-US');
 
 const numbers = {
   all: t.all.sessions, inWarning: t.inWarning.sessions, caught: t.caughtAtDeskCheck.sessions, missed: t.missed.sessions, flagged: t.flagged.sessions,
-  atSix: t.knownAtSix.sessions, afterGap: t.missedAfterGap.sessions, bulletins: r.bulletins,
+  atSix: t.knownAtSix.sessions, afterGap: t.missedAfterGap.sessions, dayBefore: t.missedButOutTheDayBefore.sessions, withDayBefore: t.caughtAtDeskCheck.sessions + t.missedButOutTheDayBefore.sessions, bulletins: r.bulletins,
   moreFlags: t.ifAdvisoryAlsoAsked.extraFlags.sessions, moreCaught: t.ifAdvisoryAlsoAsked.extraCaught.sessions,
 };
 for (const el of document.querySelectorAll('[data-n]')) el.textContent = num(numbers[el.dataset.n]);
@@ -32,7 +32,7 @@ waffle($('caught'), [
 ]);
 waffle($('flags'), [
   { k: 'yes', n: t.flaggedEndedAsWarning, text: 'a warning' },
-  { k: 'advisory', n: t.flaggedEndedAsAdvisory, text: 'a smaller alert, an advisory' },
+  { k: 'advisory', n: t.flaggedEndedAsAdvisory, text: 'a less serious alert (advisory)' },
   { k: 'calm', n: t.unneeded, text: 'nothing. The question was not needed' },
 ]);
 

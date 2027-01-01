@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { answerText, buildScript, buildReminder, limitSentence, FOOTER } from '../web/core/script.js';
+import { answerText, buildScript, buildReminder, limitSentence, FOOTER, driverMessage } from '../web/core/script.js';
 import { at, when, alert, minneapolis, buffalo, local, allWords, CHICAGO } from './helpers.js';
 
 const plan = minneapolis.plan;
@@ -19,7 +19,7 @@ test('the script for a Watch, a morning and a blizzard', () => {
   assert.match(words('2023-02-19 14:31'), /A winter storm watch is out for Wednesday and Thursday\. What is the plan if I cannot travel\?/);
   assert.match(words('2023-02-21 07:00'), /^Hello, I have radiation today at 2 pm\./);
   assert.match(words('2022-12-22 09:00', buffalo), /A blizzard warning covers my trip\. What is your plan for that day\? If I miss it,/);
-  assert.match(answerText(at(minneapolis, '2023-02-21 07:00')).headline, /^Call before you leave\./);
+  assert.match(answerText(at(minneapolis, '2023-02-21 07:00')).headline, /^Call before you decide to leave\./);
 });
 
 test('limit sentences', () => {
@@ -61,11 +61,11 @@ test('the footer is the fixed one', () => {
 
 const unfold = (ics) => ics.replace(/\r\n /g, '').split('\r\n');
 
-test('the reminder: weekdays, one hour before the desk closes, until the last treatment', () => {
+test('the reminder: desk days and Sundays, one hour before the desk closes, until the last treatment', () => {
   const ics = buildReminder({ plan, timeZone: CHICAGO, now: local('2023-02-19 14:31'), url: 'https://example.org/' });
   const lines = unfold(ics);
   for (const line of [
-    'DTSTART;TZID=America/Chicago:20230220T153000', 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;UNTIL=20230311T055900Z',
+    'DTSTART;TZID=America/Chicago:20230219T153000', 'RRULE:FREQ=WEEKLY;BYDAY=SU,MO,TU,WE,TH,FR;UNTIL=20230311T055900Z',
     'URL:https://example.org/', 'TRIGGER:PT0S', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU', 'RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU',
   ]) assert.ok(lines.includes(line), line);
   assert.equal(lines.filter((l) => l === 'BEGIN:VEVENT').length, 1);
@@ -74,10 +74,10 @@ test('the reminder: weekdays, one hour before the desk closes, until the last tr
   assert.doesNotMatch(ics, /radiat|treat|cancer/i); // calendars are often shared
 });
 
-test('the reminder starts on the next desk day, skips closed days, and ends with the plan', () => {
+test('the reminder starts on the day before the next session, skips days without need, and ends with the plan', () => {
   const make = (t, extra = {}) => buildReminder({ plan: { ...plan, ...extra }, timeZone: CHICAGO, now: local(t) });
-  assert.match(make('2023-02-17 15:30'), /DTSTART;TZID=America\/Chicago:20230220T153000/);
-  assert.match(make('2023-02-17 15:30', { closedDays: ['2023-02-20', '2023-02-24'] }), /DTSTART;TZID=America\/Chicago:20230221T153000[\s\S]*EXDATE;TZID=America\/Chicago:20230224T153000/);
+  assert.match(make('2023-02-17 15:30'), /DTSTART;TZID=America\/Chicago:20230219T153000/);
+  assert.match(make('2023-02-17 15:30', { closedDays: ['2023-02-20', '2023-02-24'] }), /DTSTART;TZID=America\/Chicago:20230220T153000[\s\S]*EXDATE;TZID=America\/Chicago:20230224T153000/);
   assert.equal(make('2023-03-10 15:45'), null);
   assert.doesNotMatch(make('2023-02-17 15:30', { lastTreatment: null }), /UNTIL/);
 });
@@ -85,4 +85,27 @@ test('the reminder starts on the next desk day, skips closed days, and ends with
 test('a zone without daylight saving also gets a valid block', () => {
   const ics = buildReminder({ plan, timeZone: 'America/Phoenix', now: local('2023-02-19 14:31') });
   assert.match(ics, /BEGIN:STANDARD\r\nDTSTART:20220101T000000\r\nTZOFFSETFROM:-0700\r\nTZOFFSETTO:-0700/);
+});
+
+test('a warning that misses every trip is named, never called "no alert"', () => {
+  const d = when('2023-02-20 16:45', [alert('warning', '2023-02-20 16:00', '2023-02-21 12:45')]);
+  assert.equal(d.state, 'NOTHING');
+  const { headline, detail } = answerText(d);
+  assert.equal(headline, 'A winter storm warning is out, but not during your next trips.');
+  assert.match(detail, /^It runs until Tuesday at 12:45 pm\. Roads can stay bad after it ends\. Check again/);
+  assert.equal(d.quote.level, 'warning');
+  assert.match(answerText(when('2023-02-20 16:45', [alert('warning', '2023-02-18 16:00', '2023-02-20 16:45')])).headline, /^No winter storm alert/);
+});
+
+test('two whole days under a warning get one question, not two', () => {
+  const { text } = buildScript(when('2023-02-20 10:00', [alert('warning', '2023-02-21 06:00', '2023-02-22 20:00')]));
+  assert.match(text, /A winter storm warning covers my trip\. The warning also covers Wednesday\. What is your plan for those days\?/);
+  assert.equal(text.match(/What is your plan/g).length, 1);
+});
+
+test('the message for the driver has days, times and the alert, and does not name the treatment', () => {
+  const m = driverMessage(at(minneapolis, '2023-02-20 14:10'));
+  assert.match(m, /^Tuesday: leave at 1 pm, be there at 2 pm, home at 3:30 pm\. Winter Storm Warning from 3 pm\.\nWednesday: .* Winter Storm Warning all day\./);
+  assert.doesNotMatch(m, /radiat|treat|cancer/i);
+  assert.equal(driverMessage(when('2023-02-20 10:00', [])), null);
 });

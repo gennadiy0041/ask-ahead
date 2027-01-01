@@ -206,8 +206,10 @@ export function nextCheck(plan, trips, now, timeZone) {
   const today = wallClock(ms, timeZone).date;
   for (let i = 0; i < 60; i++) {
     const d = addDays(today, i);
-    const at = isDeskDay(plan, d) ? zonedToMs(d, plan.desk.close, timeZone) - SETTINGS.reminderBeforeCloseMinutes * MINUTE : 0;
-    if (at > ms) { options.push([at, 'BEFORE_DESK_CLOSES']); break; }
+    // Also on a Sunday or a holiday, when there is a trip on the next day: alerts do not wait for Monday.
+    const eve = !isDeskDay(plan, d) && trips.some((t) => t.date === addDays(d, 1));
+    const at = eve || isDeskDay(plan, d) ? zonedToMs(d, plan.desk.close, timeZone) - SETTINGS.reminderBeforeCloseMinutes * MINUTE : 0;
+    if (at > ms) { options.push([at, eve ? 'DAY_BEFORE' : 'BEFORE_DESK_CLOSES']); break; }
   }
   for (const t of trips) {
     const at = toMs(t.leaveAt) - SETTINGS.checkBeforeLeavingMinutes * MINUTE;
@@ -289,7 +291,7 @@ export function decide({ now, timeZone, plan, events: given, dataState, answers 
   const base = {
     state: 'UNKNOWN', reason: null, asOf: Number.isNaN(ms) ? null : toIso(ms), timeZone, data, problems,
     trips: [], request: null, limit: null, desk: null, nextCheck: null, quote: null,
-    clinicAnswers: [], tried: null, allTrips: [], otherAlerts: [], lastKnown: null,
+    clinicAnswers: [], tried: null, allTrips: [], otherAlerts: [], nearby: null, lastKnown: null,
   };
   if (Number.isNaN(ms)) return { ...base, reason: 'NO_CLOCK' };
   if (problems.length) return { ...base, reason: 'PLAN' };
@@ -330,6 +332,10 @@ export function decide({ now, timeZone, plan, events: given, dataState, answers 
   // After the clinic's answer, an alert that is still out is shown too: an answer does not end the storm.
   const main = asking ? shown.find((t) => t.level === (state === 'ASK_TODAY' ? 'watch' : 'warning'))
     : allTrips.reduce((m, t) => (RANK[t.level] > RANK[m?.level ?? 'none'] ? t : m), null);
+  // A warning or watch that is out but misses every trip is named, so that "no alert" is never said beside one.
+  const nearby = asking || RANK[main?.level ?? 'none'] >= RANK.watch ? null
+    : events.filter((e) => RANK[e.level] >= RANK.watch && (e.end === null || toMs(e.end) > ms))
+      .sort((a, b) => RANK[b.level] - RANK[a.level] || toMs(a.start) - toMs(b.start))[0] ?? null;
   const limited = shown.find((t) => t.limit);
   // The first trip starts, or ends if it is under way, before anybody is at the desk.
   const opensAfterLeaving = asking && !desk.open && !!desk.opensNext
@@ -348,11 +354,12 @@ export function decide({ now, timeZone, plan, events: given, dataState, answers 
     limit: asking && limited ? { date: limited.date, day: limited.day, ...limited.limit } : null,
     desk: { ...desk, opensAfterLeaving },
     nextCheck: nextCheck(plan, allTrips, ms, timeZone),
-    quote: hitOf(main) ? quoteOf(hitOf(main), timeZone) : null,
+    quote: hitOf(main) ? quoteOf(hitOf(main), timeZone) : nearby ? quoteOf(nearby, timeZone) : null,
     clinicAnswers,
     tried: shown.find((t) => t.tried)?.tried ?? null,
     allTrips: allTrips.map(view),
     otherAlerts: otherAlerts(allTrips, events),
+    nearby: nearby ? { name: nearby.name, level: nearby.level, start: nearby.start, end: nearby.end } : null,
   };
   if (data.ok) return result;
 
